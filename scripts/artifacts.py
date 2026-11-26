@@ -3,11 +3,13 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import tarfile
 import urllib.request
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fido_mds
@@ -42,6 +44,44 @@ def acquire(item, directory):
         assert hashlib.file_digest(source, 'sha256').hexdigest() == item['sha256'], target
 
 
+def acquire_fido(item, directory, cache_directory=None):
+    """A matching cache supplies bytes, never trust. Verify anew before publishing."""
+    cached = cache_directory / item['filename'] if cache_directory else None
+    try:
+        blob = cached.read_bytes() if cached else None
+    except OSError:
+        blob = None
+    cache_hit = blob is not None and hashlib.sha256(blob).hexdigest() == item['sha256']
+    if cache_hit:
+        print('FIDO feed source: cache (locked SHA-256 matched; full verification required)', flush=True)
+    else:
+        if blob is not None:
+            print('FIDO cache SHA-256 mismatch; ignoring cached bytes', flush=True)
+        print('FIDO feed source: live download (cache miss)', flush=True)
+        blob = fido_mds.download(item['url'])
+    if hashlib.sha256(blob).hexdigest() != item['sha256']:
+        raise ValueError('FIDO feed SHA-256 differs from lock')
+    crls = directory / 'mds-crls'
+    fido_mds.fetch_crls(crls)
+    evidence = fido_mds.verify(blob, item, crls)
+    if evidence != item:
+        raise ValueError('FIDO feed differs from lock')
+    # No feed or cache file is written before every publisher/freshness check passes.
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / item['filename']).write_bytes(blob)
+    if cached and not cache_hit:
+        cache_directory.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=cache_directory, prefix='.verified-fido-', delete=False) as temporary:
+            temporary.write(blob)
+        pending = Path(temporary.name)
+        try:
+            pending.replace(cached)
+        finally:
+            pending.unlink(missing_ok=True)
+    print(f"FIDO feed verified: serial={item['blob_number']} nextUpdate={item['next_update']} "
+          f"sha256={item['sha256']}", flush=True)
+
+
 def verify_source(lock, directory):
     with tarfile.open(directory / lock['downloads']['source']['filename']) as archive:
         prefix = 'rauthy-' + lock['upstream']['commit'] + '/'
@@ -52,12 +92,16 @@ def verify_source(lock, directory):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('mode', choices=['validate-lock', 'acquire', 'acquire-source'])
+    parser.add_argument('mode', choices=['validate-lock', 'acquire', 'acquire-source', 'acquire-fido'])
     parser.add_argument('lock', type=Path)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--fido-mds-cache-dir', type=Path, default=os.environ.get('FIDO_MDS_CACHE_DIR'))
     args = parser.parse_args()
     lock = json.loads(args.lock.read_text())
     validate(lock)
+    if args.mode == 'acquire-fido':
+        acquire_fido(lock['downloads']['fido-mds'], args.output, args.fido_mds_cache_dir)
+        return
     if args.mode == 'acquire-source':
         # Only the verified upstream source tree, for lockfile audits. No toolchains or RPMs.
         acquire(lock['downloads']['source'], args.output)
@@ -66,14 +110,10 @@ def main():
             archive.extractall(args.output / 'src', filter='data')
         return
     if args.mode == 'acquire':
-        for item in lock['downloads'].values():
-            acquire(item, args.output)
-        fido = lock['downloads']['fido-mds']
-        crls = args.output / 'mds-crls'
-        fido_mds.fetch_crls(crls)
-        evidence = fido_mds.verify((args.output / fido['filename']).read_bytes(), fido, crls)
-        if evidence != fido:
-            raise ValueError('FIDO feed differs from lock')
+        acquire_fido(lock['downloads']['fido-mds'], args.output, args.fido_mds_cache_dir)
+        for name, item in lock['downloads'].items():
+            if name != 'fido-mds':
+                acquire(item, args.output)
         verify_source(lock, args.output)
         for item in lock['packages']:
             acquire(item, args.output / 'rpms')

@@ -36,7 +36,9 @@ upstream package-lock for acquisition and `npm ci --offline` in a network-disabl
 build stage. No upstream lockfile is patched. FIDO metadata is a separately SHA-256-pinned, signature/chain/CRL-verified feed snapshot, transformed offline
 by upstream's `fido-mds-prep` tool before the release build. The public feed is
 mutable: retain the verified acquisition bundle as evidence after it rotates. Rebuilds
-also require current certificates, CRLs and feed nextUpdate.
+also require current certificates, CRLs and feed nextUpdate. Optional
+`FIDO_MDS_CACHE_DIR` reuses only matching feed bytes and always re-verifies them;
+see the acquisition guide for the Actions cache and downstream workflow snippet.
 
 Build-stage and runtime RPM closures are separately locked. Dependency acquisition
 is online; compilation is network-disabled. OpenSSL uses the locked UBI libraries

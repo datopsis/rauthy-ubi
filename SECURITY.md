@@ -43,14 +43,30 @@ The leaf must be a non-CA with digitalSignature usage and match
 `mds.fidoalliance.org`. A lower serial, changed bytes at the same serial, malformed
 or expired `nextUpdate`, unsupported algorithm/header, or missing/stale/invalid
 CRL fails closed. Acquisition and the network-disabled build use the same code;
-the build uses the already hash-locked OpenSSL/Python RPMs. No dependency was added.
+the build uses the already hash-locked OpenSSL/Python RPMs. No new Python or cryptographic dependency was added.
 
-Builds fetch the live FIDO URL, which serves only the latest feed. After each
-publication, builds pinned to an older serial stop building at the SHA-256 check
-until both architecture locks are refreshed with fully verified metadata, even
-if the previous feed is still within its nextUpdate period. The owner accepts
-this tradeoff (2026-11-25); verified refreshes are part of the regular release
-cadence. No feed is stored in Git or LFS and the 1 MiB added-file gate is unchanged.
+Builds may use an optional `FIDO_MDS_CACHE_DIR/fido-mds.jwt` only when its bytes
+match the locked SHA-256. A missing or wrong-hash entry falls back to the live URL;
+a live hash mismatch is fatal. Cache hits still fetch fresh CRLs and run the full
+signature, pinned-root chain, revocation, serial and freshness verification on
+every acquisition. Matching-hash bytes that fail any of those checks are rejected.
+Only successfully verified bytes populate the bundle and a new cache file. A
+cache is a byte transport, never a stored authentication or freshness verdict.
+
+GitHub Actions restores the exact hash key in a single warm-up job, always
+verifies, then explicitly saves before native builds. Both native jobs restore
+and re-verify. This reduces FIDO HTTP 429s and avoids two cold matrix downloads.
+The temporary Actions cache is not Git/LFS content; the 1 MiB added-file gate,
+upstream npm lock and vulnerability gates are unchanged. No cached CRLs or
+verification results bypass live revocation/freshness checks.
+
+The live FIDO URL serves only the latest feed. After publication, a cold or
+missing cache pinned to an older serial fails SHA-256 until the locks are
+refreshed, even if that older feed has not expired. The owner accepts regular
+verified release-cadence refreshes (2026-11-25) and temporary caching (2026-11-26).
+Cached bytes may remain usable only while every current verification check passes;
+cache eviction or access restrictions can still make older serials unavailable.
+No feed is vendored in Git or LFS.
 The daily/manual main-only workflow fully verifies the live feed and opens or
 updates one tracking issue for a newer serial; it never updates locks or opens
 a PR. Release maintenance must review that evidence and refresh the locks, not

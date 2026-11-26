@@ -1,4 +1,5 @@
 .git
+.fido-mds-cache
 .test-work
 security-results
 **/__pycache__
