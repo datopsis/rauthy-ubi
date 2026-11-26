@@ -65,10 +65,10 @@ integrity evidence, not indefinite permission to consume stale metadata.
 The maintenance/host checks use installed OpenSSL 3 and Python's standard library;
 there is no new dependency. Upstream lockfiles are unchanged.
 
-The verified refresh is serial **302**, `nextUpdate` **2026-12-01**, SHA-256
-`d2ad4e42a8afbd74a34b3e997ae46d43df9e046f8a5bf1feda97206d8c84e0bb`.
+The verified refresh is serial **303**, `nextUpdate` **2026-12-01**, SHA-256
+`249feb898909acb807bb035641bea72b159900d9385f13bcad5a08f8d5691710`.
 `artifacts/fido-mds/refresh-evidence.json` records the verification time and
-exact change from serial 301. This authenticates publisher bytes, not the truth
+exact change from serial 302. This authenticates publisher bytes, not the truth
 of vendor assertions, entry attestation roots/revocation, or runtime attestation
 policy. Full production qualification remains outstanding.
 
@@ -80,7 +80,20 @@ python3 scripts/fido_mds.py refresh --crl-dir /tmp/mds-crls --fetch-crls --outpu
 
 Review the lock diff and evidence, run lightweight tests/pre-commit, then submit
 one PR for existing native amd64/arm64 Actions builds, scans and runtime tests.
-A mutable feed change must still fail checksum acquisition until that refresh.
+The FIDO URL serves **only the latest feed**, not historical serials. Every new
+publication makes builds pinned to an older serial stop building at the checksum
+check, even if that older feed's `nextUpdate` has not passed. No feed is vendored
+in Git or LFS, and there is no fallback or checksum exemption. The owner accepts
+this availability tradeoff (decision 2026-11-25): a verified lock refresh is part
+of the regular release cadence, including before a release if the feed rotated.
+The scheduled tracking issue prompts that refresh; it does not keep builds green
+automatically or change locks. Preserve the verified acquisition bundle as
+historical evidence, subject to the same certificate/CRL/freshness checks.
+
+On or after `nextUpdate` at 00:00 UTC, the verifier also rejects the feed even if
+the URL has not changed; there is no grace period. Refresh to a newer verified
+feed before that deadline. This build-time policy does not refresh or stop
+existing running instances.
 
 The daily/manual `FIDO MDS refresh tracking` workflow runs only on `main`, never
 on pull requests. It uses the same verifier in read-only report mode, fails on

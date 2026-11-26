@@ -45,6 +45,19 @@ or expired `nextUpdate`, unsupported algorithm/header, or missing/stale/invalid
 CRL fails closed. Acquisition and the network-disabled build use the same code;
 the build uses the already hash-locked OpenSSL/Python RPMs. No dependency was added.
 
+Builds fetch the live FIDO URL, which serves only the latest feed. After each
+publication, builds pinned to an older serial stop building at the SHA-256 check
+until both architecture locks are refreshed with fully verified metadata, even
+if the previous feed is still within its nextUpdate period. The owner accepts
+this tradeoff (2026-11-25); verified refreshes are part of the regular release
+cadence. No feed is stored in Git or LFS and the 1 MiB added-file gate is unchanged.
+The daily/manual main-only workflow fully verifies the live feed and opens or
+updates one tracking issue for a newer serial; it never updates locks or opens
+a PR. Release maintenance must review that evidence and refresh the locks, not
+bypass verification. On or after nextUpdate at 00:00 UTC, builds also fail closed
+with no freshness grace period. Existing running instances are not automatically
+updated or stopped by this build-time policy.
+
 See [acquisition](docs/ARTIFACT-ACQUISITION.md#fido-mds-verification-and-refresh)
 for specification references and maintenance. This authenticates the published
 snapshot; it does not independently validate vendor assertions, authenticator
