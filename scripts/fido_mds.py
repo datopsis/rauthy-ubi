@@ -14,10 +14,12 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-import urllib.request
+import sys
 
 REPO = Path(__file__).resolve().parents[1]
 TRUST = REPO / 'artifacts/fido-mds'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from artifact_download import download as download_file
 
 
 def openssl(*args):
@@ -27,16 +29,10 @@ def openssl(*args):
     return result.stdout
 
 
-def download(url):
-    if not url.startswith('https://'):
-        raise ValueError('HTTPS required')
-    with urllib.request.urlopen(url, timeout=120) as response:
-        if not response.url.startswith('https://'):
-            raise ValueError('HTTPS redirect required')
-        data = response.read(32 * 1024 * 1024 + 1)
-    if len(data) > 32 * 1024 * 1024:
-        raise ValueError('download too large')
-    return data
+def download(url, *, sha256=None):
+    with tempfile.TemporaryDirectory(prefix='fido-download-') as temporary:
+        path = download_file(url, Path(temporary) / 'download', sha256=sha256, max_size=32 * 1024 * 1024)
+        return path.read_bytes()
 
 
 def unique_object(pairs):
@@ -151,7 +147,7 @@ def main():
     pinned = json.loads(args.lock.read_text())['downloads']['fido-mds']
     if args.fetch_crls:
         fetch_crls(args.crl_dir)
-    blob = args.blob.read_bytes() if args.blob else download(pinned['url'])
+    blob = args.blob.read_bytes() if args.blob else download(pinned['url'], sha256=pinned['sha256'] if args.mode == 'verify' else None)
     evidence = verify(blob, pinned, args.crl_dir)
     if args.mode == 'verify' and evidence != pinned:
         raise ValueError('feed differs from lock')

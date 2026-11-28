@@ -7,12 +7,12 @@ import os
 from pathlib import Path
 import re
 import tarfile
-import urllib.request
 import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fido_mds
+from artifact_download import download
 
 
 def validate(lock):
@@ -37,9 +37,7 @@ def acquire(item, directory):
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / item['filename']
     if not target.exists():
-        with urllib.request.urlopen(item['url'], timeout=120) as source, target.open('wb') as dest:
-            while chunk := source.read(1024 * 1024):
-                dest.write(chunk)
+        download(item['url'], target, sha256=item['sha256'], size=item.get('size'))
     with target.open('rb') as source:
         assert hashlib.file_digest(source, 'sha256').hexdigest() == item['sha256'], target
 
@@ -58,7 +56,7 @@ def acquire_fido(item, directory, cache_directory=None):
         if blob is not None:
             print('FIDO cache SHA-256 mismatch; ignoring cached bytes', flush=True)
         print('FIDO feed source: live download (cache miss)', flush=True)
-        blob = fido_mds.download(item['url'])
+        blob = fido_mds.download(item['url'], sha256=item['sha256'])
     if hashlib.sha256(blob).hexdigest() != item['sha256']:
         raise ValueError('FIDO feed SHA-256 differs from lock')
     crls = directory / 'mds-crls'

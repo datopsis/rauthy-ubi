@@ -73,7 +73,7 @@ class FidoCacheTests(unittest.TestCase):
             return pin
         self.verify.side_effect = verify
         ARTIFACTS.acquire_fido(self.pin, self.output, self.cache)
-        self.download.assert_called_once_with(self.pin['url'])
+        self.download.assert_called_once_with(self.pin['url'], sha256=self.pin['sha256'])
         self.crls.assert_called_once_with(self.output / 'mds-crls')
         self.verify.assert_called_once_with(self.blob, self.pin, self.output / 'mds-crls')
         self.assertEqual((self.cache / self.pin['filename']).read_bytes(), self.blob)
@@ -92,7 +92,7 @@ class FidoCacheTests(unittest.TestCase):
     def test_wrong_cache_hash_falls_back_to_verified_live_download(self):
         file = self.cached_file(b'wrong feed')
         ARTIFACTS.acquire_fido(self.pin, self.output, self.cache)
-        self.download.assert_called_once_with(self.pin['url'])
+        self.download.assert_called_once_with(self.pin['url'], sha256=self.pin['sha256'])
         self.verify.assert_called_once()
         self.assertEqual(file.read_bytes(), self.blob)
 

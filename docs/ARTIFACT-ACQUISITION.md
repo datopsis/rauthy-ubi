@@ -190,3 +190,28 @@ not share storage between datopsis-authz and lakehouse-integration. Caches are
 subject to eviction and branch access rules, and fork runs may be unable to save.
 A cold, rate-limited download still fails closed; the cache does not remove the
 need for verified release-cadence lock refreshes.
+
+## Bounded download retries
+
+Owner decision #15 (2026-11-28): retries only; no artifact mirror. Artifact
+acquisition and live FIDO downloads share `scripts/artifact_download.py`.
+Each download gets at most three attempts, with 2 s then 8 s backoff, for
+connection failures, timeouts, HTTP 429 and HTTP 5xx. Retry-After seconds or HTTP
+dates can extend that delay, capped at 60 s. Other HTTP 4xx, including 404, fail
+immediately with the status and URL. Certificate trust errors are not retried.
+
+Each attempt streams into a fresh temporary file. Content-Length, when present,
+is checked against the actual byte count; an optional exact size pin and the
+existing 32 MiB MDS/CRL limit are enforced. Interrupted/short transfers are
+discarded before retrying. A complete transfer must pass its locked SHA-256
+before atomic publication. Hash mismatches, empty/oversize bodies and other
+integrity errors are fatal, without retry. Existing cached artifact hashes remain
+mandatory. No download failure changes a pin or chooses an alternate URL.
+
+Locked FIDO acquisition uses the same retry/hash checks before the unchanged full
+publisher verification and cache publication. MDS refresh/report fetches cannot
+know a new feed's hash in advance: they compute its digest and still require the
+existing signature, root/chain, CRLs, serial and freshness checks before recording
+it. CRLs likewise retain signature/revocation validation; retries never cache or
+substitute a verification verdict. This does not make a 404 or a republished,
+changed feed recoverable without an owner-reviewed lock refresh.

@@ -81,3 +81,12 @@ attestation roots/revocation or runtime attestation decisions. No OCSP check is
 made: revocation uses CRLs. Trust-anchor revocation is an owner-reviewed pin
 change, not an automatic network trust update. This is not full production
 qualification of FIDO metadata freshness or attestation policy.
+
+
+Acquisition retries are limited to three attempts for connection errors, timeouts,
+HTTP 429 and 5xx, with 2 s / 8 s backoff and capped Retry-After (60 s). Every attempt
+uses a fresh temporary file; incomplete transfers are discarded. Complete locked
+artifacts, including the locked FIDO feed, must pass size and SHA-256 checks before
+publication. Hash mismatch and non-429 HTTP 4xx fail immediately; 404 is never
+retried. FIDO publisher verification remains mandatory and unchanged. There is
+no artifact mirror or alternate-source fallback (owner decision #15, 2026-11-28).

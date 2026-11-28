@@ -23,7 +23,7 @@ RUN sha256sum --check SHA256SUMS \
     && mkdir /cargo-auditable \
     && tar -xf cargo-auditable.crate -C /cargo-auditable --strip-components=1
 ENV PATH="/node/bin:/wasm-tools:/usr/local/bin:/usr/bin:/bin" CARGO_BUILD_JOBS=2 CARGO_HOME=/cargo OPENSSL_NO_VENDOR=1
-COPY scripts/fido_mds.py /mds/scripts/fido_mds.py
+COPY scripts/fido_mds.py scripts/artifact_download.py /mds/scripts/
 COPY artifacts/fido-mds/ /mds/artifacts/fido-mds/
 COPY artifacts/locks/ /mds/artifacts/locks/
 WORKDIR /src
