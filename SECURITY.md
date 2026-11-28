@@ -81,3 +81,58 @@ attestation roots/revocation or runtime attestation decisions. No OCSP check is
 made: revocation uses CRLs. Trust-anchor revocation is an owner-reviewed pin
 change, not an automatic network trust update. This is not full production
 qualification of FIDO metadata freshness or attestation policy.
+
+## Shipped-binary RustSec gate
+
+The native jobs also audit the actual `/usr/local/bin/rauthy` ELF. This separate
+blocking check uses the `.dep-v0` cargo-auditable inventory (format 2 or newer),
+not an inferred source dependency graph or panic-string recovery. Runtime
+packages are matched to the checksum-verified, unchanged upstream Cargo.lock;
+build-kind entries are excluded from the shipped set. Missing metadata,
+ambiguous identities, source mismatches, tool errors and incomplete reports fail
+closed. Both the full lock and generated runtime-only audit inventory are scanned
+against the same fresh RustSec database snapshot, whose commit is recorded.
+
+The owner policy of 2026-11-27 is data-driven: **every advisory affecting a shipped
+crate with a nonempty `versions.patched` list blocks**, regardless of severity or
+informational type (including unsound and unmaintained). Shipped advisories with
+no patched version, and all build-only/unselected advisories, are report-only.
+There are no advisory-ID ignore lists. Cargo-audit's own finding exit code is
+parsed, not used as the admission policy; the mandatory final RustSec gate applies
+this rule after runtime/scanner evidence collection. Audit execution errors still
+block. The existing Trivy/Grype High/Critical gate is unchanged and independent.
+
+Cargo-audit 0.23.0 is downloaded as an official prebuilt native executable using
+`artifacts/cargo-audit.lock.json` SHA-256 pins; it is never compiled in CI. These
+pins follow lakekeeper-ubi #28. The embedded-inventory approach follows
+datopsis-authz #9; their older warning policies do not override this policy.
+Reports retain tool/archive hash, binary hash, upstream lock hash, database commit,
+embedded inventory, both audit inputs and raw JSON. Yanked-version registry checks
+are disabled in this RustSec check: yanking is not a RustSec advisory. Existing
+scanner checks remain intact.
+
+Scheduled/manual runs on main maintain one issue titled "RustSec report-only
+advisories (scheduled tracking)" with the default GITHUB_TOKEN. Only that job has
+issue write access; PR runs never write issues. It requires both native reports,
+even when the image gate is red, and never treats missing evidence as a clean
+set. It comments only when report-only identities, patched requirements, shipped
+status or advisory remediation text change. It flags newly available fixes,
+including report-only advisories promoted to blocking, and flags changed advisory
+text for review of replacement guidance. It reuses a closed tracking issue instead
+of creating another. It does not independently discover replacements outside the
+RustSec advisory text; reviewers must assess replacement suitability.
+
+This checks the embedded Rust runtime inventory, which can be conservative under
+Cargo metadata's known limitations. It does not prove absence of vulnerabilities,
+scan native C code, or reconstruct Rust dependencies of embedded WASM/frontend
+assets. The existing image scans and build-time audit retain their coverage and
+limitations. Updating upstream dependencies remains a separate reviewed change.
+
+Cargo-auditable 0.7.8 is the unmodified official publisher crate archive, pinned by
+SHA-256 in both architecture locks. Its bundled Cargo.lock has a separate recorded
+SHA-256, checked before tool dependency resolution. Acquisition uses `--locked`;
+offline installation uses `--frozen`. This release includes the
+[upstream proc-macro classification correction and format bump](https://github.com/rust-secure-code/cargo-auditable/commit/b81dabf6be3f25f1217e078fee7a502ef6c2b423),
+so it emits format 2 natively. There is no local source patch. The RustSec format
+>=2 guard and patched-field admission rule remain enforced. Cargo-audit itself
+still uses only the checksum-pinned prebuilt executables.

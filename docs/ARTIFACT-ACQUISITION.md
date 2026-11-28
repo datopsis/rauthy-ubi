@@ -5,7 +5,7 @@ v0.37.2 resolves to fe6bcb95192e8a83c29e2b525bf4960933bea3bd. Fetches use the co
 archive URL and verify a recorded SHA-256; this is integrity pinning, not a publisher
 signature. Rust hashes come from channel-rust-1.95.0.toml; Node hashes from its
 SHASUMS256.txt; wasm-bindgen hashes from GitHub release asset metadata. The
-cargo-auditable 0.7.7 crate hash is the crates.io registry checksum; its own
+cargo-auditable 0.7.8 crate hash is the crates.io registry checksum; its own
 published Cargo.lock is fetched with `--locked` and built offline with `--frozen`.
 
 Runtime RPMs were resolved with weak dependencies disabled against UBI 9 BaseOS,
@@ -190,3 +190,38 @@ not share storage between datopsis-authz and lakehouse-integration. Caches are
 subject to eviction and branch access rules, and fork runs may be unable to save.
 A cold, rate-limited download still fails closed; the cache does not remove the
 need for verified release-cadence lock refreshes.
+
+## RustSec CI tool and evidence
+
+`artifacts/cargo-audit.lock.json` pins the official cargo-audit 0.23.0 Linux GNU
+release archives for native amd64 and arm64 by SHA-256. CI downloads the archive,
+checks its bytes before extracting only the executable, and checks its version.
+No cargo-audit compilation or unpinned tool installation is used. To refresh the
+tool, review the [official releases](https://github.com/rustsec/rustsec/releases),
+verify both asset hashes against publisher release metadata, update both pins in a
+normal PR, and require both native CI jobs. A checksum pin records integrity over
+HTTPS; it is not a release signature verification claim.
+
+The audited input is the binary copied from the freshly built image. Its
+cargo-auditable `.dep-v0` section supplies the runtime crate set. The original
+upstream Cargo.lock is read from the acquired source archive and rechecked against
+the architecture lock before use. Generated runtime-only Cargo.lock files are
+audit inputs only; no upstream/build lock is modified. Both inventories use one
+fresh HTTPS clone of the official [RustSec advisory database](https://github.com/RustSec/advisory-db).
+The exact database commit, tool/archive hashes, binary hash and lock hash are
+retained in each architecture's `rustsec-*` evidence artifact.
+
+See [the RustSec gate policy](../SECURITY.md#shipped-binary-rustsec-gate) for the
+patched-field rule and scheduled report-only issue. The issue records the evidence
+run; it never updates dependency locks or opens PRs. Native build, runtime,
+provenance and scanner validation run only in GitHub Actions. Missing build output
+means the RustSec gate cannot establish coverage, not that it found no advisories.
+
+Cargo-auditable 0.7.8 is the unmodified official publisher crate archive, pinned by
+SHA-256 in both architecture locks. Its bundled Cargo.lock has a separate recorded
+SHA-256, checked before tool dependency resolution. Acquisition uses `--locked`;
+offline installation uses `--frozen`. This release includes the
+[upstream proc-macro classification correction and format bump](https://github.com/rust-secure-code/cargo-auditable/commit/b81dabf6be3f25f1217e078fee7a502ef6c2b423),
+so it emits format 2 natively. There is no local source patch. The RustSec format
+>=2 guard and patched-field admission rule remain enforced. Cargo-audit itself
+still uses only the checksum-pinned prebuilt executables.

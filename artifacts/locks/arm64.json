@@ -16,7 +16,7 @@
     "node": "22.23.5",
     "npm": "10.9.9",
     "wasm_bindgen": "0.2.129",
-    "cargo_auditable": "0.7.7"
+    "cargo_auditable": "0.7.8"
   },
   "base_images": {
     "builder": {
@@ -64,9 +64,10 @@
       "next_update": "2026-12-01"
     },
     "cargo-auditable": {
-      "url": "https://static.crates.io/crates/cargo-auditable/cargo-auditable-0.7.7.crate",
-      "sha256": "ccdd489bc94d1338cd04389a842e00661300331ec915fb376b4810ef7d480b5d",
-      "filename": "cargo-auditable.crate"
+      "url": "https://static.crates.io/crates/cargo-auditable/cargo-auditable-0.7.8.crate",
+      "sha256": "fb53604bb3adb21bf08e2ba8277a9b6aa33e3d67345adf53f9889a71b3978cf2",
+      "filename": "cargo-auditable.crate",
+      "cargo_lock_sha256": "4c0bc0d769e2cf1adc3b4abc038cbb2bb2e732e071ed3ab3778af559ff7911c0"
     }
   },
   "packages": [
