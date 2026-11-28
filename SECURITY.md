@@ -32,6 +32,56 @@ when the finding set changes. Pull requests preview that update read-only.
 Do not modify upstream lockfiles without explicitly flagging the dependency change
 for the owner. Do not relax TLS, runtime, or CI checks to make a release pass.
 
+## FIDO metadata acquisition
+
+The MDS snapshot is now authenticated independently of upstream's transformer.
+`scripts/fido_mds.py` verifies RS256 (RSA PKCS#1 v1.5/SHA-256), the signing key,
+RFC5280 certificate path and validity at verification time, and authenticated,
+current CRLs for the leaf and intermediate. Trust is exclusively the checked-in
+SHA-256-pinned GlobalSign Root R46 documented by FIDO; system trust is disabled.
+The leaf must be a non-CA with digitalSignature usage and match
+`mds.fidoalliance.org`. A lower serial, changed bytes at the same serial, malformed
+or expired `nextUpdate`, unsupported algorithm/header, or missing/stale/invalid
+CRL fails closed. Acquisition and the network-disabled build use the same code;
+the build uses the already hash-locked OpenSSL/Python RPMs. No new Python or cryptographic dependency was added.
+
+Builds may use an optional `FIDO_MDS_CACHE_DIR/fido-mds.jwt` only when its bytes
+match the locked SHA-256. A missing or wrong-hash entry falls back to the live URL;
+a live hash mismatch is fatal. Cache hits still fetch fresh CRLs and run the full
+signature, pinned-root chain, revocation, serial and freshness verification on
+every acquisition. Matching-hash bytes that fail any of those checks are rejected.
+Only successfully verified bytes populate the bundle and a new cache file. A
+cache is a byte transport, never a stored authentication or freshness verdict.
+
+GitHub Actions restores the exact hash key in a single warm-up job, always
+verifies, then explicitly saves before native builds. Both native jobs restore
+and re-verify. This reduces FIDO HTTP 429s and avoids two cold matrix downloads.
+The temporary Actions cache is not Git/LFS content; the 1 MiB added-file gate,
+upstream npm lock and vulnerability gates are unchanged. No cached CRLs or
+verification results bypass live revocation/freshness checks.
+
+The live FIDO URL serves only the latest feed. After publication, a cold or
+missing cache pinned to an older serial fails SHA-256 until the locks are
+refreshed, even if that older feed has not expired. The owner accepts regular
+verified release-cadence refreshes (2026-11-25) and temporary caching (2026-11-26).
+Cached bytes may remain usable only while every current verification check passes;
+cache eviction or access restrictions can still make older serials unavailable.
+No feed is vendored in Git or LFS.
+The daily/manual main-only workflow fully verifies the live feed and opens or
+updates one tracking issue for a newer serial; it never updates locks or opens
+a PR. Release maintenance must review that evidence and refresh the locks, not
+bypass verification. On or after nextUpdate at 00:00 UTC, builds also fail closed
+with no freshness grace period. Existing running instances are not automatically
+updated or stopped by this build-time policy.
+
+See [acquisition](docs/ARTIFACT-ACQUISITION.md#fido-mds-verification-and-refresh)
+for specification references and maintenance. This authenticates the published
+snapshot; it does not independently validate vendor assertions, authenticator
+attestation roots/revocation or runtime attestation decisions. No OCSP check is
+made: revocation uses CRLs. Trust-anchor revocation is an owner-reviewed pin
+change, not an automatic network trust update. This is not full production
+qualification of FIDO metadata freshness or attestation policy.
+
 ## Shipped-binary RustSec gate
 
 The native jobs also audit the actual `/usr/local/bin/rauthy` ELF. This separate
