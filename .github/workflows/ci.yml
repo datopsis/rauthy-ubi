@@ -96,6 +96,15 @@ jobs:
             LOCK_SHA256=${{ steps.inputs.outputs.lock_sha256 }}
           cache-from: type=gha,scope=rauthy-${{ matrix.architecture }}
           cache-to: type=gha,mode=max,scope=rauthy-${{ matrix.architecture }}
+      - name: Audit cargo-auditable data from the shipped Rauthy binary
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          mkdir -p "rustsec-${ARCHITECTURE}"
+          container=$(docker create "${TEST_IMAGE}")
+          trap 'docker rm -f "${container}" >/dev/null' EXIT
+          docker cp "${container}:/usr/local/bin/rauthy" "rustsec-${ARCHITECTURE}/rauthy"
+          python3 scripts/rustsec.py scan "${ARCHITECTURE}"
+          cat "rustsec-${ARCHITECTURE}/summary.md" >> "${GITHUB_STEP_SUMMARY}"
       - name: Build pinned PostgreSQL
         run: bash scripts/build-postgres.sh
       - name: Verify image provenance and size
@@ -151,6 +160,21 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 11
         run: bash scripts/run-vulnerability-gate.sh "${ARCHITECTURE}"
+      - name: Block every fixable shipped RustSec advisory
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 scripts/rustsec.py gate "${ARCHITECTURE}"
+      - name: Retain RustSec audit evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rustsec-${{ matrix.architecture }}-${{ github.sha }}
+          path: |
+            rustsec-${{ matrix.architecture }}/*.json
+            rustsec-${{ matrix.architecture }}/*.md
+            rustsec-${{ matrix.architecture }}/*.lock
+            rustsec-${{ matrix.architecture }}/*.txt
+          retention-days: 14
+          if-no-files-found: warn
       - name: Retain sanitized evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -277,6 +301,33 @@ jobs:
         run: |
           python3 scripts/build-time-tracking.py --repo "${GITHUB_REPOSITORY}" --run-url "${RUN_URL}" \
             --summary build-time-audit.json --markdown build-time-audit.md
+  rustsec-tracking:
+    name: RustSec report-only tracking
+    needs: native
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: rustsec-tracking
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rustsec-*-${{ github.sha }}
+          path: .rustsec-evidence
+      - name: Maintain one issue and flag new fixes or replacement guidance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 scripts/rustsec-tracking.py --repo "${GITHUB_REPOSITORY}" \
+            --run-url "${RUN_URL}" --reports .rustsec-evidence
   image:
     name: image
     if: ${{ always() }}

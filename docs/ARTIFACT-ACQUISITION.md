@@ -35,3 +35,29 @@ verify the JWT signature. This repository does not claim stronger publisher
 verification. The feed URL is mutable: preserve the verified bundle for historical
 rebuilds; a changed feed must fail checksum validation until an explicit lock
 refresh. FIDO metadata freshness/attestation policy is not production-qualified.
+
+## RustSec CI tool and evidence
+
+`artifacts/cargo-audit.lock.json` pins the official cargo-audit 0.23.0 Linux GNU
+release archives for native amd64 and arm64 by SHA-256. CI downloads the archive,
+checks its bytes before extracting only the executable, and checks its version.
+No cargo-audit compilation or unpinned tool installation is used. To refresh the
+tool, review the [official releases](https://github.com/rustsec/rustsec/releases),
+verify both asset hashes against publisher release metadata, update both pins in a
+normal PR, and require both native CI jobs. A checksum pin records integrity over
+HTTPS; it is not a release signature verification claim.
+
+The audited input is the binary copied from the freshly built image. Its
+cargo-auditable `.dep-v0` section supplies the runtime crate set. The original
+upstream Cargo.lock is read from the acquired source archive and rechecked against
+the architecture lock before use. Generated runtime-only Cargo.lock files are
+audit inputs only; no upstream/build lock is modified. Both inventories use one
+fresh HTTPS clone of the official [RustSec advisory database](https://github.com/RustSec/advisory-db).
+The exact database commit, tool/archive hashes, binary hash and lock hash are
+retained in each architecture's `rustsec-*` evidence artifact.
+
+See [the RustSec gate policy](../SECURITY.md#shipped-binary-rustsec-gate) for the
+patched-field rule and scheduled report-only issue. The issue records the evidence
+run; it never updates dependency locks or opens PRs. Native build, runtime,
+provenance and scanner validation run only in GitHub Actions. Missing build output
+means the RustSec gate cannot establish coverage, not that it found no advisories.
