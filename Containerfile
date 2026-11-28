@@ -39,7 +39,6 @@ RUN python3 /mds/scripts/fido_mds.py verify --blob /bundle/fido-mds.jwt --crl-di
 
 FROM acquire AS build
 COPY scripts/build-source.sh /build-source.sh
-COPY artifacts/cargo-auditable-format2.patch /cargo-auditable-format2.patch
 RUN --network=none bash /build-source.sh
 
 FROM acquire AS launcher

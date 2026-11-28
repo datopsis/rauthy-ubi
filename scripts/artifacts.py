@@ -24,6 +24,7 @@ def validate(lock):
         assert item['url'].startswith('https://')
         assert re.fullmatch(r'[0-9a-f]{64}', item['sha256'])
         assert Path(item['filename']).name == item['filename']
+    assert re.fullmatch(r'[0-9a-f]{64}', lock['downloads']['cargo-auditable']['cargo_lock_sha256'])
     for section in ('packages', 'build_packages'):
         assert lock[section]
         assert len({p['nevra'] for p in lock[section]}) == len(lock[section])
@@ -90,6 +91,15 @@ def verify_source(lock, directory):
             assert hashlib.sha256(content).hexdigest() == digest, name
 
 
+def verify_auditable(lock, directory):
+    """Check the publisher's bundled Cargo.lock before any tool dependency resolution."""
+    item = lock['downloads']['cargo-auditable']
+    with tarfile.open(directory / item['filename']) as archive:
+        prefix = 'cargo-auditable-' + lock['toolchains']['cargo_auditable'] + '/'
+        content = archive.extractfile(prefix + 'Cargo.lock').read()
+    assert hashlib.sha256(content).hexdigest() == item['cargo_lock_sha256'], 'cargo-auditable Cargo.lock'
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('mode', choices=['validate-lock', 'acquire', 'acquire-source', 'acquire-fido'])
@@ -115,6 +125,7 @@ def main():
             if name != 'fido-mds':
                 acquire(item, args.output)
         verify_source(lock, args.output)
+        verify_auditable(lock, args.output)
         for item in lock['packages']:
             acquire(item, args.output / 'rpms')
         for item in lock['build_packages']:

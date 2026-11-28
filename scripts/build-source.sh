@@ -5,12 +5,6 @@ if test "$(uname -m)" = aarch64; then
     export JEMALLOC_SYS_WITH_LG_PAGE=16
 fi
 # No resolver or network is available in this build stage.
-# Backport upstream's proc-macro classification correction; keep audit format >=2.
-# Only the already locked tool source is patched; its Cargo.lock is unchanged.
-printf '%s  %s\n' c4fccf8303618241e66730380890bca9aeee9e0ba7a328c2c43ab402579040c6 /cargo-auditable/src/auditable_from_metadata.rs | sha256sum --check
-git -C /cargo-auditable apply --unidiff-zero --check /cargo-auditable-format2.patch
-git -C /cargo-auditable apply --unidiff-zero /cargo-auditable-format2.patch
-printf '%s  %s\n' f368789b4888e272e0228d3e88d736a8e5192becb976dc825c1180029fddfd72 /cargo-auditable/src/auditable_from_metadata.rs | sha256sum --check
 cargo install --frozen --path /cargo-auditable --root /usr/local
 test -x /usr/local/bin/cargo-auditable
 npm --prefix frontend ci --offline --ignore-scripts --no-audit --no-fund

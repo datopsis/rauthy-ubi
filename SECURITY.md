@@ -128,12 +128,11 @@ scan native C code, or reconstruct Rust dependencies of embedded WASM/frontend
 assets. The existing image scans and build-time audit retain their coverage and
 limitations. Updating upstream dependencies remains a separate reviewed change.
 
-The locked cargo-auditable 0.7.7 publisher archive emits format 1, whose proc-macro
-classification mistakes crates with tests/examples/build scripts for runtime
-code. `artifacts/cargo-auditable-format2.patch` backports the
-[upstream correction](https://github.com/rust-secure-code/cargo-auditable/commit/b81dabf6be3f25f1217e078fee7a502ef6c2b423)
-to that already locked tool and emits format 2. The offline build checks the
-complete source file's SHA-256 before and after applying the patch, then compiles
-cargo-auditable as before. Tool dependency versions and every upstream Cargo.lock
-remain unchanged. The RustSec format >=2 assertion remains enforced. Cargo-audit
-itself still uses only the checksum-pinned prebuilt executables.
+Cargo-auditable 0.7.8 is the unmodified official publisher crate archive, pinned by
+SHA-256 in both architecture locks. Its bundled Cargo.lock has a separate recorded
+SHA-256, checked before tool dependency resolution. Acquisition uses `--locked`;
+offline installation uses `--frozen`. This release includes the
+[upstream proc-macro classification correction and format bump](https://github.com/rust-secure-code/cargo-auditable/commit/b81dabf6be3f25f1217e078fee7a502ef6c2b423),
+so it emits format 2 natively. There is no local source patch. The RustSec format
+>=2 guard and patched-field admission rule remain enforced. Cargo-audit itself
+still uses only the checksum-pinned prebuilt executables.

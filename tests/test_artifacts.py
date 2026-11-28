@@ -2,9 +2,11 @@
 import copy
 import hashlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
+import tarfile
 import unittest
 from unittest import mock
 
@@ -42,6 +44,44 @@ class ArtifactTests(unittest.TestCase):
             (directory/item['filename']).write_bytes(b'substituted content')
             with self.assertRaises(AssertionError):
                 ARTIFACTS.acquire(item, directory)
+
+
+class AuditableLockTests(unittest.TestCase):
+    def setUp(self):
+        self.lock = json.loads(Path('artifacts/locks/amd64.json').read_text())
+        self.content = b'version = 4\n# Synthetic published tool lock\n'
+        self.lock['downloads']['cargo-auditable']['cargo_lock_sha256'] = hashlib.sha256(self.content).hexdigest()
+
+    def archive(self, directory, content, version=None):
+        version = version or self.lock['toolchains']['cargo_auditable']
+        path = directory / self.lock['downloads']['cargo-auditable']['filename']
+        with tarfile.open(path, 'w:gz') as archive:
+            member = tarfile.TarInfo(f'cargo-auditable-{version}/Cargo.lock')
+            member.size = len(content)
+            archive.addfile(member, io.BytesIO(content))
+
+    def test_bundled_publisher_lock_is_accepted_without_modification(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            self.archive(directory, self.content)
+            before = (directory / 'cargo-auditable.crate').read_bytes()
+            ARTIFACTS.verify_auditable(self.lock, directory)
+            self.assertEqual((directory / 'cargo-auditable.crate').read_bytes(), before)
+
+    def test_changed_or_wrong_release_lock_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            self.archive(directory, b'substituted lock')
+            with self.assertRaises(AssertionError):
+                ARTIFACTS.verify_auditable(self.lock, directory)
+            self.archive(directory, self.content, version='0.0.0')
+            with self.assertRaises(KeyError):
+                ARTIFACTS.verify_auditable(self.lock, directory)
+
+    def test_missing_lock_digest_is_rejected(self):
+        self.lock['downloads']['cargo-auditable']['cargo_lock_sha256'] = ''
+        with self.assertRaises(AssertionError):
+            ARTIFACTS.validate(self.lock)
 
 
 class FidoCacheTests(unittest.TestCase):
