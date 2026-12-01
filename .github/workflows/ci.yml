@@ -12,6 +12,44 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  fido:
+    name: FIDO metadata
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      cache_key: ${{ steps.key.outputs.cache_key }}
+    env:
+      FIDO_MDS_CACHE_DIR: ${{ github.workspace }}/.fido-mds-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Key portable feed bytes by their locked SHA-256
+        id: key
+        run: |
+          python3 - <<'PY' >> "${GITHUB_OUTPUT}"
+          import json, re
+          feeds = [json.load(open(f'artifacts/locks/{arch}.json'))['downloads']['fido-mds'] for arch in ('amd64', 'arm64')]
+          assert feeds[0] == feeds[1], 'architecture FIDO pins differ'
+          digest = feeds[0]['sha256']
+          assert re.fullmatch('[0-9a-f]{64}', digest), 'invalid FIDO digest'
+          print(f'cache_key=fido-mds-{digest}')
+          PY
+      - name: Restore FIDO feed cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .fido-mds-cache/fido-mds.jwt
+          key: ${{ steps.key.outputs.cache_key }}
+      - name: Verify FIDO feed on every run, including cache hits
+        id: verified
+        run: python3 scripts/artifacts.py acquire-fido artifacts/locks/amd64.json --output "${RUNNER_TEMP}/verified-fido"
+      - name: Save only the successfully verified feed
+        if: ${{ success() && steps.verified.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .fido-mds-cache/fido-mds.jwt
+          key: ${{ steps.key.outputs.cache_key }}
   lint:
     name: lint
     runs-on: ubuntu-24.04
@@ -49,6 +87,7 @@ jobs:
           severity: CRITICAL,HIGH
   native:
     name: image (${{ matrix.architecture }})
+    needs: fido
     strategy:
       fail-fast: false
       matrix:
@@ -64,6 +103,7 @@ jobs:
     env:
       ARCHITECTURE: ${{ matrix.architecture }}
       TEST_IMAGE: rauthy-ubi:test
+      FIDO_MDS_CACHE_DIR: ${{ github.workspace }}/.fido-mds-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,6 +116,11 @@ jobs:
           df -h
       - name: Set up native BuildKit
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Restore portable FIDO feed bytes (verification still required)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .fido-mds-cache/fido-mds.jwt
+          key: ${{ needs.fido.outputs.cache_key }}
       - name: Acquire and verify locked inputs
         id: inputs
         env:
