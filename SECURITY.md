@@ -136,3 +136,11 @@ offline installation uses `--frozen`. This release includes the
 so it emits format 2 natively. There is no local source patch. The RustSec format
 >=2 guard and patched-field admission rule remain enforced. Cargo-audit itself
 still uses only the checksum-pinned prebuilt executables.
+
+Acquisition retries are limited to three attempts for connection errors, timeouts,
+HTTP 429 and 5xx, with 2 s / 8 s backoff and capped Retry-After (60 s). Every attempt
+uses a fresh temporary file; incomplete transfers are discarded. Complete locked
+artifacts, including the locked FIDO feed, must pass size and SHA-256 checks before
+publication. Hash mismatch and non-429 HTTP 4xx fail immediately; 404 is never
+retried. FIDO publisher verification remains mandatory and unchanged. There is
+no artifact mirror or alternate-source fallback (owner decision #15, 2026-11-28).
