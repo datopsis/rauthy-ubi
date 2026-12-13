@@ -12,7 +12,7 @@
     }
   },
   "toolchains": {
-    "rust": "1.95.0",
+    "rust": "1.98.0",
     "node": "22.23.5",
     "npm": "10.9.9",
     "wasm_bindgen": "0.2.130",
@@ -37,13 +37,13 @@
       "filename": "source.tar.gz"
     },
     "rust": {
-      "url": "https://static.rust-lang.org/dist/2026-04-16/rust-1.95.0-aarch64-unknown-linux-gnu.tar.xz",
-      "sha256": "094c9c36531911c5cc7dd6ab2d3069ab8dcd744d6239b0bda1387b243dfc391e",
+      "url": "https://static.rust-lang.org/dist/2026-08-20/rust-1.98.0-aarch64-unknown-linux-gnu.tar.xz",
+      "sha256": "ac9283184301aeed06ecc9f5aa4c1be7041e18a1b197b6cb6c5d162d98f566da",
       "filename": "rust.tar.xz"
     },
     "rust-wasm": {
-      "url": "https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-wasm32-unknown-unknown.tar.xz",
-      "sha256": "5587b89ff69623d09e476439d44a24453b4e4ea3d5e0b53a5c0a935151ff3fd1",
+      "url": "https://static.rust-lang.org/dist/2026-08-20/rust-std-1.98.0-wasm32-unknown-unknown.tar.xz",
+      "sha256": "3bb537c09555b96020a38a3a8810c38908b194eff3c2cb6184a45dda5c6828de",
       "filename": "rust-wasm.tar.xz"
     },
     "node": {

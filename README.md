@@ -29,7 +29,7 @@ TEST_IMAGE=rauthy-ubi:test bash scripts/build.sh
 ```
 
 `artifacts/locks/{amd64,arm64}.json` pins the source tag and commit, source SHA-256,
-Rust 1.95.0, Node 22.23.5 (bundled npm), wasm-bindgen 0.2.130, UBI image digests,
+Rust 1.98.0, Node 22.23.5 (bundled npm), wasm-bindgen 0.2.130, UBI image digests,
 and runtime RPM NEVRAs and SHA-256. Acquisition verifies downloads; Rust uses
 `cargo fetch --locked` followed by `cargo build --frozen`; npm uses the unchanged
 upstream package-lock for acquisition and `npm ci --offline` in a network-disabled

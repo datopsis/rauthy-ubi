@@ -3,7 +3,7 @@
 Release discovery on 2026-12-13 used the official release and git/ref/tags APIs:
 v0.38.2 resolves to 20f0c20dad27639f4237028a7b33008b0bd026e5. Fetches use the commit
 archive URL and verify a recorded SHA-256; this is integrity pinning, not a publisher
-signature. Rust hashes come from channel-rust-1.95.0.toml; Node hashes from its
+signature. Rust hashes come from channel-rust-1.98.0.toml; Node hashes from its
 SHASUMS256.txt; wasm-bindgen hashes from GitHub release asset metadata. The
 cargo-auditable 0.7.8 crate hash is the crates.io registry checksum; its own
 published Cargo.lock is fetched with `--locked` and built offline with `--frozen`.

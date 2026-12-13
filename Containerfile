@@ -30,7 +30,7 @@ WORKDIR /src
 RUN python3 /mds/scripts/fido_mds.py verify --blob /bundle/fido-mds.jwt --crl-dir /bundle/mds-crls \
     && test "$(node --version)" = "v22.23.5" \
     && test "$(npm --version)" = "10.9.9" \
-    && rustc --version | grep -F "rustc 1.95.0 " \
+    && rustc --version | grep -F "rustc 1.98.0 " \
     && sha256sum Cargo.lock frontend/package-lock.json > /upstream-locks.sha256 \
     && cargo fetch --locked \
     && cargo fetch --locked --manifest-path /cargo-auditable/Cargo.toml \

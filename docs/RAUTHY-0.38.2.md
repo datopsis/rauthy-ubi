@@ -22,8 +22,13 @@ The npm lock selects SvelteKit **3.4.0**, above the known 3.1.1 fix. Clearing th
 specific scanner finding is measured by CI, not assumed from that version alone.
 Wasm-bindgen CLI advances to 0.2.130 to match the upstream Cargo.lock; both official
 native archive hashes were checked against GitHub release asset digests. Rust
-1.95.0 matches the binary crate's declared MSRV; Node 22.23.5 satisfies the
-SvelteKit and Vite engine constraints. Existing UBI/RPM pins and cargo-auditable
+1.98.0 is required in practice: the first native CI build failed on Rust 1.95.0
+(the declared MSRV) because the release uses `map_or_default`, stabilized in
+[Rust 1.98.0](https://doc.rust-lang.org/stable/core/option/enum.Option.html#method.map_or_default).
+Both native compiler archives and the wasm standard library were checked against
+the official 1.98.0 channel manifest (2026-08-20). No unstable-feature override or
+upstream source patch is used. Node 22.23.5 satisfies the SvelteKit and Vite
+engine constraints. Existing UBI/RPM pins and cargo-auditable
 0.7.8 / prebuilt cargo-audit 0.23.0 pins are retained. The upstream development
 rust-toolchain.toml says nightly; no upstream file is patched to change it.
 
@@ -122,7 +127,10 @@ Sources: [0.38.0](https://github.com/sebadob/rauthy/releases/tag/v0.38.0),
 
 ## Measurement and limits
 
-CI results are pending. The historical 0.37.2 shipped-code baseline is **43 unique
+The first CI run failed compilation on both architectures with Rust 1.95.0;
+measurements use the corrected, checksum-pinned 1.98.0 toolchain. Final native
+results and evidence links are recorded in PR #6. The historical 0.37.2
+shipped-code baseline is **43 unique
 fixable blocking advisory IDs (44 package/advisory matches) + 2 shipped no-patch
 report-only IDs**. Its nine build-only/unselected report-only findings are a
 separate category. Counts for this candidate will come from the existing native
