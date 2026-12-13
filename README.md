@@ -1,6 +1,6 @@
 # Rauthy on Red Hat UBI 9
 
-First increment of Datopsis's Phase B OpenID Connect provider. Rauthy **0.37.2**
+First increment of Datopsis's Phase B OpenID Connect provider. Rauthy **0.38.2**
 is built from source, including its frontend and WASM modules, natively on amd64
 and arm64. This is a qualification candidate, not a production qualification claim.
 See [validation evidence](docs/VALIDATION.md) for the actual results and limits.
@@ -29,7 +29,7 @@ TEST_IMAGE=rauthy-ubi:test bash scripts/build.sh
 ```
 
 `artifacts/locks/{amd64,arm64}.json` pins the source tag and commit, source SHA-256,
-Rust 1.95.0, Node 22.23.5 (bundled npm), wasm-bindgen 0.2.129, UBI image digests,
+Rust 1.95.0, Node 22.23.5 (bundled npm), wasm-bindgen 0.2.130, UBI image digests,
 and runtime RPM NEVRAs and SHA-256. Acquisition verifies downloads; Rust uses
 `cargo fetch --locked` followed by `cargo build --frozen`; npm uses the unchanged
 upstream package-lock for acquisition and `npm ci --offline` in a network-disabled
@@ -41,12 +41,16 @@ also require current certificates, CRLs and feed nextUpdate. Optional
 see the acquisition guide for the Actions cache and downstream workflow snippet.
 
 Build-stage and runtime RPM closures are separately locked. Dependency acquisition
-is online; compilation is network-disabled. OpenSSL uses the locked UBI libraries
-via the upstream-supported `OPENSSL_NO_VENDOR=1` build setting. Bit reproducibility is not yet proved. Source tarball checksums
+is online; compilation is network-disabled. Upstream 0.38 removes OpenSSL from
+the application dependency graph; the locked OpenSSL CLI remains required for FIDO metadata verification. The RPM closure is
+retained for this measurement. Bit reproducibility is not yet proved. Source tarball checksums
 are recorded locally over HTTPS, not an upstream signature. Toolchain checksums
 come from the publishers' release metadata. See [artifact acquisition](docs/ARTIFACT-ACQUISITION.md).
 
 ## Runtime
+
+The 0.38 storage upgrade requires a cold restart and backups; rollback requires
+restoring a backup. See [0.38.2 evaluation and upgrade notes](docs/RAUTHY-0.38.2.md).
 
 See [configuration](docs/CONFIGURATION.md) for the exact mount and environment
 contract. Never expose ports 8100/8200 publicly: the internal cache uses TLS on

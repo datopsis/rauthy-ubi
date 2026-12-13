@@ -30,7 +30,7 @@ An invalid certificate must fail TLS validation at the client.
 Mount bootstrap JSON at `/bootstrap` read-only. Upstream recognizes `clients.json`,
 `users.json`, `groups.json`, `roles.json`, `scopes.json`, `user_attributes.json`, and
 `api_keys.json`. The upstream release's
-[types](https://github.com/sebadob/rauthy/blob/v0.37.2/src/data/src/migration/bootstrap/types.rs)
+[types](https://github.com/sebadob/rauthy/blob/v0.38.2/src/data/src/migration/bootstrap/types.rs)
 are the schema. With PostgreSQL every bootstrap user needs `given_name`: the JSON type
 makes it optional, but upstream's PostgreSQL `users.given_name` column is NOT NULL and
 startup aborts on the failed insert. A client without a secret is public and uses S256 PKCE; a machine
@@ -46,7 +46,7 @@ single-node only. Public TLS on 8443 uses the configured public hostname.
 
 ## PostgreSQL verify-full semantics
 
-Rauthy 0.37.2 does **not** accept libpq's literal `sslmode=verify-full` value.
+Rauthy 0.38.2 does **not** accept libpq's literal `sslmode=verify-full` value.
 Its equivalent is `pg_tls='require'`, `pg_tls_no_verify=false`, and `pg_tls_root_ca`
 loaded from the mounted CA. The upstream tokio-postgres Rustls connector verifies
 the certificate chain and hostname, with no plaintext fallback. Passing the literal
@@ -58,3 +58,5 @@ The native fixture builds datopsis/postgresql-ubi at the exact main commit in
 `artifacts/postgresql.commit`. Recheck the pin before upgrades. Back up PostgreSQL,
 encryption keys, configuration and cache state together; restore qualification is
 still a roadmap item.
+
+See [the 0.38.2 upgrade evaluation](RAUTHY-0.38.2.md) for storage, startup and token/JWKS changes.

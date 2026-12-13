@@ -66,10 +66,10 @@ ARG LOCK_SHA256
 LABEL org.opencontainers.image.title="Rauthy on Red Hat UBI 9" \
       org.opencontainers.image.source="https://github.com/datopsis/rauthy-ubi" \
       org.opencontainers.image.licenses="Apache-2.0" \
-      org.opencontainers.image.version="0.37.2" \
+      org.opencontainers.image.version="0.38.2" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       io.datopsis.artifact-lock.sha256="${LOCK_SHA256}" \
-      io.datopsis.rauthy.upstream-revision="fe6bcb95192e8a83c29e2b525bf4960933bea3bd"
+      io.datopsis.rauthy.upstream-revision="20f0c20dad27639f4237028a7b33008b0bd026e5"
 COPY --from=runtime-root /runtime/ /
 COPY --from=build --chmod=0555 /src/target/release/rauthy /usr/local/bin/rauthy
 COPY --from=launcher --chmod=0555 /launcher /usr/local/bin/rauthy-launcher

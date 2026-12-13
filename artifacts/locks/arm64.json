@@ -3,19 +3,19 @@
   "architecture": "arm64",
   "rpm_architecture": "aarch64",
   "upstream": {
-    "version": "0.37.2",
-    "tag": "v0.37.2",
-    "commit": "fe6bcb95192e8a83c29e2b525bf4960933bea3bd",
+    "version": "0.38.2",
+    "tag": "v0.38.2",
+    "commit": "20f0c20dad27639f4237028a7b33008b0bd026e5",
     "lockfiles": {
-      "Cargo.lock": "169a131e3add8284873b5feb51a4fec3e9e67a3434c11ed3a5b633429a9a2373",
-      "frontend/package-lock.json": "85083461668c837c35da81d979f11cb8434383c7878169bf3b0240b80044f2e0"
+      "Cargo.lock": "c03c840fa39b46914458e85fadd0ed0a6ae3c6351c24594bbd8fe3e09dd830db",
+      "frontend/package-lock.json": "c7a04d30f6c0133246bae17f4406904533efbf2c870bc3ed6bb451977d6f5ee5"
     }
   },
   "toolchains": {
     "rust": "1.95.0",
     "node": "22.23.5",
     "npm": "10.9.9",
-    "wasm_bindgen": "0.2.129",
+    "wasm_bindgen": "0.2.130",
     "cargo_auditable": "0.7.8"
   },
   "base_images": {
@@ -32,8 +32,8 @@
   },
   "downloads": {
     "source": {
-      "url": "https://codeload.github.com/sebadob/rauthy/tar.gz/fe6bcb95192e8a83c29e2b525bf4960933bea3bd",
-      "sha256": "8a05996bd23e2a409c5e7fdf6f3fef87b3ccc4a1b3e731762904aee9fb010bd6",
+      "url": "https://codeload.github.com/sebadob/rauthy/tar.gz/20f0c20dad27639f4237028a7b33008b0bd026e5",
+      "sha256": "cba977a36ba69df18c722f753138c184917d54f9970f5aa5469cbfa7ffd58925",
       "filename": "source.tar.gz"
     },
     "rust": {
@@ -52,17 +52,16 @@
       "filename": "node.tar.xz"
     },
     "wasm-bindgen": {
-      "url": "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/wasm-bindgen-0.2.129-aarch64-unknown-linux-musl.tar.gz",
-      "sha256": "2ed4351c35dd9440308bbb02767d47ea278efe851a52465300f3c94f5b6c2a87",
+      "url": "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-aarch64-unknown-linux-musl.tar.gz",
+      "sha256": "99ffc93ce80081b91632e2b539b782821a8f3439ab0fddc645287462b2f55d3d",
       "filename": "wasm-bindgen.tar.gz"
     },
     "fido-mds": {
       "url": "https://mds.fidoalliance.org/",
-      "sha256": "0fa65f650b2d6aeab13a127c47b4fd3d1db8baa7a5512e369c38427eec59daea",
+      "sha256": "8e70fff154924c541323a88f0140c9f48d404904564eb2457537c8262bfcaeb9",
       "filename": "fido-mds.jwt",
-      "blob_number": 304,
-      "next_update": "2027-01-01",
-      "size": 11369157
+      "blob_number": 309,
+      "next_update": "2027-01-01"
     },
     "cargo-auditable": {
       "url": "https://static.crates.io/crates/cargo-auditable/cargo-auditable-0.7.8.crate",

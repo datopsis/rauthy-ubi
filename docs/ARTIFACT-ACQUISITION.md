@@ -1,7 +1,7 @@
 # Artifact acquisition
 
-Release discovery on 2026-11-13 used GitHub's releases/latest and git/ref/tags APIs:
-v0.37.2 resolves to fe6bcb95192e8a83c29e2b525bf4960933bea3bd. Fetches use the commit
+Release discovery on 2026-12-13 used the official release and git/ref/tags APIs:
+v0.38.2 resolves to 20f0c20dad27639f4237028a7b33008b0bd026e5. Fetches use the commit
 archive URL and verify a recorded SHA-256; this is integrity pinning, not a publisher
 signature. Rust hashes come from channel-rust-1.95.0.toml; Node hashes from its
 SHASUMS256.txt; wasm-bindgen hashes from GitHub release asset metadata. The
