@@ -1,5 +1,7 @@
 # Rauthy on Red Hat UBI 9
 
+[![upstream advisories: 12](https://img.shields.io/badge/upstream_advisories-12-orange)](docs/RUSTSEC-UPSTREAM.md)
+
 First increment of Datopsis's Phase B OpenID Connect provider. Rauthy **0.38.2**
 is built from source, including its frontend and WASM modules, natively on amd64
 and arm64. This is a qualification candidate, not a production qualification claim.
@@ -19,6 +21,17 @@ multi-node availability, partitions, recovery, or upgrades. HA, automatic migrat
 rollback, FIPS certification, SCAP compliance, production backup/restore and
 unrestricted upstream configuration are not supported by this increment.
 No claim is made that the image or dependencies are vulnerability-free.
+
+## Why is this not zero?
+
+We ship Rauthy as its pinned release publishes it and do not patch upstream locks.
+The [upstream advisory report](docs/RUSTSEC-UPSTREAM.md) lists fixable advisories
+waiting for a Rauthy release. Both native image jobs verify the exact release lock
+and embedded inventory, then compare the live advisory set with that report and
+the badge count. Scheduled tracking assigns the owner and comments when the set
+changes. Our tooling and any crates we add, override or patch remain blocking;
+OS/RPM findings keep the existing UBI rule. No-patch findings remain separately
+report-only under the 2026-11-27 decision.
 
 ## Build
 
@@ -83,13 +96,14 @@ Every native job builds the pinned datopsis/postgresql-ubi source, checks both
 images' revision and lock labels, and runs identical assertions with fresh PKI.
 Trivy and Grype independently block fixable High/Critical findings. An RPM vendor
 fix is actionable only when it is available from the native UBI repositories;
-query errors block. Non-RPM fixes always block. No exemption lists are accepted.
+query errors block. Our-fixable non-RPM fixes block; upstream-only Rust uses the
+ownership split below. No exemption lists are accepted.
 Full scanner JSON, sanitized assertions, SPDX, provenance and sizes are retained
 as CI artifacts. Rust is scanned from the crate list cargo-auditable 0.7.8 embeds in
 the `rauthy` binary: the crates actually linked, excluding build-only dependencies.
-A separate RustSec gate blocks every shipped-crate advisory with a patched version,
-regardless of type or severity; no-patch and build-only findings are reported and
-tracked. See [the RustSec policy](SECURITY.md#shipped-binary-rustsec-gate).
+A separate RustSec gate blocks our-fixable crate advisories with a patched version,
+regardless of type or severity. Exact upstream-only shipped advisories are reported;
+report or badge drift blocks CI. No-patch and upstream build-only findings remain reported and tracked. See [the RustSec policy](SECURITY.md#shipped-binary-rustsec-gate).
 The bundled frontend has no such record, so `/usr/share/rauthy/inventory` keeps the
 package.json of every npm package installed from the upstream lock, development
 tooling included. That JS inventory is conservative, not proof each package shipped.

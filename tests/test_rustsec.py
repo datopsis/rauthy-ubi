@@ -145,6 +145,41 @@ class TrackingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             tracking.state(self.reports()[:1])
 
+class UpstreamPolicyTests(unittest.TestCase):
+    def test_only_verified_upstream_fixable_findings_are_reported(self):
+        selected = PolicyTests.selected
+        raw = report(finding(['>=2']))
+        self.assertEqual(rustsec.classify(raw, selected)[0]['decision'], 'BLOCK')
+        row, = rustsec.classify(raw, selected, upstream=selected)
+        self.assertEqual(row['decision'], 'REPORT')
+        self.assertTrue(row['upstream_only'])
+        # Same crate name with a chosen version/source cannot inherit ownership.
+        for upstream in ([dict(selected[0], version='2.0')], [dict(selected[0], source='git+https://example.test')]):
+            self.assertEqual(rustsec.classify(raw, selected, upstream)[0]['decision'], 'BLOCK')
+
+    def test_report_and_badge_drift_fail_including_resolution(self):
+        import tempfile
+        row, = rustsec.classify(report(finding(['>=2'])), PolicyTests.selected, PolicyTests.selected)
+        summary = dict(findings=[row], upstream_commit='test', cargo_lock_sha256='test',
+                       upstream_paths={'runtime 1.0.0': 'rauthy 1.0.0 → runtime 1.0.0'})
+        with tempfile.TemporaryDirectory() as directory:
+            report_path = Path(directory) / 'report.md'
+            readme = Path(directory) / 'README.md'
+            report_path.write_text(rustsec.upstream_markdown(summary))
+            readme.write_text('[![upstream advisories: 1](https://img.shields.io/badge/upstream_advisories-1-orange)](docs/RUSTSEC-UPSTREAM.md)')
+            rustsec.check_committed_report(summary, report_path, readme)
+            readme.write_text('stale badge')
+            with self.assertRaises(ValueError):
+                rustsec.check_committed_report(summary, report_path, readme)
+            summary['findings'] = []
+            with self.assertRaises(ValueError):
+                rustsec.check_committed_report(summary, report_path, readme)
+
+    def test_dependency_path_missing_or_invalid_blocks(self):
+        meta = {'packages': [{'name': 'rauthy', 'version': '1', 'root': True, 'dependencies': [99]}]}
+        with self.assertRaises(ValueError):
+            rustsec.dependency_paths(meta)
+
 
 if __name__ == '__main__':
     unittest.main()

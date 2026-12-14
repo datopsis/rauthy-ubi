@@ -4,7 +4,8 @@ This candidate is stacked on PR #4 and includes PR #3's current FIDO
 verification, retry helper and cache. It upgrades the pinned source release,
 without modifying upstream Cargo.lock or npm lock contents, without adding CI
 checks, and without changing downstream pins. It is not a production upgrade or
-a merge authorization. Required job names and every security gate are unchanged.
+a merge authorization. Required job names are unchanged. The 2026-12-14 owner
+decision approves 0.38.2 and the upstream-only RustSec split documented in SECURITY.md.
 
 ## Source and tooling
 
@@ -143,3 +144,30 @@ real lakehouse/Sail exchange renewal and bearer traces, ID-JAG, PQC, device flow
 Forward Auth and sustained revocation behavior are not qualified by these jobs.
 The issued_token_type and Basic/Bearer conclusions above are source inspection;
 the existing suite does not exercise RFC 8693 exchange on the wire.
+
+## Upgrade guide: 0.37.2 to 0.38.2
+
+This is an operator procedure for a planned maintenance window. No destructive
+step is executed by this repository or this documentation change. Rehearse the
+whole upgrade and restore on an isolated copy first; native CI uses fresh state
+and does not qualify migration or recovery.
+
+1. Before changing anything, back up PostgreSQL, persistent `/data`, encryption
+   keys and active key ID, all mounted secrets, bootstrap/configuration and the
+   exact 0.37.2 image digest. Verify the backup can be restored and retain an
+   isolated pre-upgrade copy. Coordinate the final consistent backup with a
+   write-free maintenance window; a stale snapshot is not a rollback plan.
+2. Stop the 0.37.2 instance cleanly (allow the existing 40-second stop interval).
+   Confirm every old process is stopped before starting 0.38.2. Use a cold
+   stop/start, never a rolling or mixed-version upgrade. Do not delete `/data`:
+   Hiqlite 0.17 storage is incompatible and cache-state handling must follow the
+   upstream release procedure rehearsed on the copy.
+3. Start the approved 0.38.2 image with the existing PostgreSQL/TLS profile and
+   retained keys/secrets. Startup applies PostgreSQL migrations V31–V35. Monitor
+   migration/startup results before reopening traffic; do not use MIGRATE_DB_FROM
+   as an upgrade mechanism. Check login, clients, token/JWKS consumers and the
+   integration's exchange/renewal path before ending maintenance.
+4. If rollback is needed, stop 0.38.2, restore the consistent pre-upgrade database,
+   mounted state and secrets from backup, and start the retained 0.37.2 image.
+   Rollback means restore backup, not running the old binary on migrated state.
+   Changes made after the backup require an explicit recovery plan.

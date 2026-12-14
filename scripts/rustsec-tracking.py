@@ -50,7 +50,7 @@ def changes(previous, reports):
             flags.append(f"{old['id']} {old['name']}: no longer reported; review resolution/removal.")
         elif not old['patched'] and row['patched']:
             flags.append(f"FIX AVAILABLE: {old['id']} {old['name']}: {', '.join(row['patched'])}"
-                         + ('; now BLOCKING shipped code.' if row['shipped'] else '; remains build-only/unselected.'))
+                         + ('; now BLOCKING.' if row['decision'] == 'BLOCK' else '; remains report-only under upstream/build-only policy.'))
         elif old['guidance'] != hashlib.sha256(json.dumps([row['title'], row['description'], row['url']]).encode()).hexdigest():
             flags.append(f"REMEDIATION CHANGED: {old['id']} {old['name']}; review advisory for fix/replacement guidance.")
     return sorted(set(flags))
@@ -59,6 +59,7 @@ def changes(previous, reports):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo', required=True)
+    parser.add_argument('--assignee', required=True)
     parser.add_argument('--run-url', required=True)
     parser.add_argument('--reports', required=True, type=Path)
     args = parser.parse_args()
@@ -82,14 +83,20 @@ def main():
         previous = latest([view['body']] + [c['body'] for page in pages for c in page])
     if previous == current:
         print('RustSec report-only set unchanged; no comment')
+        if issue and current:
+            gh('issue', 'edit', str(issue['number']), '--repo', args.repo, '--add-assignee', args.assignee)
+            if issue['state'] == 'CLOSED' and current:
+                gh('issue', 'reopen', str(issue['number']), '--repo', args.repo)
+        elif issue and issue['state'] == 'OPEN':
+            gh('issue', 'close', str(issue['number']), '--repo', args.repo)
         return
     # Avoid creating an empty issue on the first clean run. Existing issues record resolution.
     if issue is None and not current:
         print('No report-only findings; no tracking issue needed')
         return
     flags = changes(previous, reports)
-    lines = ['Report-only RustSec advisories. No patch for shipped code; build-only/unselected crates',
-             'remain report-only even with a patch. Shipped fixable advisories block CI.',
+    lines = ['Report-only RustSec advisories: exact upstream-only shipped crates, no-patch findings,',
+             'and build-only/unselected upstream crates. Our-fixable advisories block CI.',
              'Changes to RustSec remediation text flag possible replacements for review.', '', *flags, '']
     for report in reports:
         lines.append(f"### {report['architecture']} — DB `{report['database_commit']}`")
@@ -104,11 +111,15 @@ def main():
     if len(body) > 65000:
         raise ValueError('Tracking state exceeds GitHub issue limit')
     if issue:
-        if issue['state'] == 'CLOSED':
+        if issue['state'] == 'CLOSED' and current:
             gh('issue', 'reopen', str(issue['number']), '--repo', args.repo)
         gh('issue', 'comment', str(issue['number']), '--repo', args.repo, '--body', body)
+        if current:
+            gh('issue', 'edit', str(issue['number']), '--repo', args.repo, '--add-assignee', args.assignee)
+        elif issue['state'] == 'OPEN':
+            gh('issue', 'close', str(issue['number']), '--repo', args.repo)
     else:
-        gh('issue', 'create', '--repo', args.repo, '--title', TITLE, '--body', body)
+        gh('issue', 'create', '--repo', args.repo, '--title', TITLE, '--body', body, '--assignee', args.assignee)
 
 
 if __name__ == '__main__':

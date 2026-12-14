@@ -205,7 +205,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 11
         run: bash scripts/run-vulnerability-gate.sh "${ARCHITECTURE}"
-      - name: Block every fixable shipped RustSec advisory
+      - name: Enforce RustSec ownership and committed upstream report
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 scripts/rustsec.py gate "${ARCHITECTURE}"
       - name: Retain RustSec audit evidence
@@ -372,7 +372,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python3 scripts/rustsec-tracking.py --repo "${GITHUB_REPOSITORY}" \
-            --run-url "${RUN_URL}" --reports .rustsec-evidence
+            --run-url "${RUN_URL}" --reports .rustsec-evidence --assignee joey-huckabee
   image:
     name: image
     if: ${{ always() }}

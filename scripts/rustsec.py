@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit the shipped ELF inventory and full unchanged lock; enforce patched-only policy."""
+"""Audit the shipped ELF inventory and full unchanged lock; enforce upstream ownership and report freshness."""
 import argparse
 import hashlib
 import json
@@ -102,27 +102,90 @@ def findings(report):
                            version=row['package']['version'], source=row['package'].get('source'),
                            patched=sorted(patched), kind=advisory.get('informational') or 'vulnerability',
                            title=advisory['title'], description=advisory['description'],
-                           url=advisory.get('url')))
+                           url=advisory.get('url'), aliases=sorted(advisory.get('aliases', [])),
+                           cvss=advisory.get('cvss')))
     return result
 
 
-def classify(full, shipped):
+def classify(full, shipped, upstream=()):
     selected = {(p['name'], p['version'], p.get('source')) for p in shipped}
+    upstream = {(p['name'], p['version'], p.get('source')) for p in upstream}
     result = []
     for finding in findings(full):
         runtime = (finding['name'], finding['version'], finding['source']) in selected
-        result.append({**finding, 'shipped': runtime,
-                       'decision': 'BLOCK' if runtime and finding['patched'] else 'REPORT',
-                       'reason': 'shipped with patch' if runtime and finding['patched'] else
+        owned_upstream = (finding['name'], finding['version'], finding['source']) in upstream
+        result.append({**finding, 'shipped': runtime, 'upstream_only': runtime and owned_upstream,
+                       'decision': 'BLOCK' if runtime and finding['patched'] and not owned_upstream else 'REPORT',
+                       'reason': 'upstream-only with patch' if runtime and finding['patched'] and owned_upstream else
+                                 'our-fixable shipped crate' if runtime and finding['patched'] else
                                  'shipped without patch' if runtime else 'build-only or unselected'})
     return sorted(result, key=lambda r: (r['id'], r['name'], r['version'], r['source'] or ''))
+
+
+def dependency_paths(metadata):
+    packages = metadata['packages']
+    root, = [i for i, p in enumerate(packages) if p.get('root')]
+    paths = {root: [root]}
+    queue = [root]
+    for index in queue:
+        for child in packages[index].get('dependencies', []):
+            if not isinstance(child, int) or not 0 <= child < len(packages):
+                raise ValueError('Invalid embedded dependency edge')
+            if child not in paths:
+                paths[child] = paths[index] + [child]
+                queue.append(child)
+    return {f"{p['name']} {p['version']}": ' → '.join(
+        f"{packages[i]['name']} {packages[i]['version']}" for i in paths[index])
+        for index, p in enumerate(packages) if index in paths}
+
+
+def upstream_rows(summary):
+    return [r for r in summary['findings'] if r.get('upstream_only') and r['patched']]
+
+
+def upstream_markdown(summary):
+    rows = upstream_rows(summary)
+    ids = sorted({r['id'] for r in rows})
+    lines = ['# Upstream RustSec advisories', '',
+             f"Upstream release commit: `{summary['upstream_commit']}`.",
+             f"Cargo.lock SHA-256: `{summary['cargo_lock_sha256']}`.",
+             f"Upstream advisories: {len(ids)}", '',
+             'These fixable advisories affect crates shipped from the unmodified Rauthy release lock.',
+             'They are reported under the owner decision of 2026-12-14. Our-fixable findings block.',
+             'No-patch findings retain the 2026-11-27 report-only policy and appear in CI evidence',
+             'and scheduled tracking separately. Counts below exclude those no-patch findings.', '',
+             '| Advisory | Crate | Shipped | Patched | Severity (CVSS) / aliases | Dependency path | Upstream tracking |',
+             '| --- | --- | --- | --- | --- | --- | --- |']
+    for row in rows:
+        path = summary['upstream_paths'].get(f"{row['name']} {row['version']}")
+        if not path:
+            raise ValueError('Missing embedded dependency path for upstream advisory')
+        values = [f"[{row['id']}](https://rustsec.org/advisories/{row['id']}.html)",
+                  row['name'], row['version'], ', '.join(row['patched']),
+                  (row.get('cvss') or 'not assigned') + '; ' + (', '.join(row.get('aliases', [])) or 'no aliases'),
+                  path, row.get('url') or 'none recorded in RustSec']
+        lines.append('| ' + ' | '.join(str(v).replace('|', '&#124;').replace('\n', ' ') for v in values) + ' |')
+    return '\n'.join(lines) + '\n'
+
+
+def check_committed_report(summary, report=None, readme=None):
+    report = ROOT / 'docs/RUSTSEC-UPSTREAM.md' if report is None else report
+    readme = ROOT / 'README.md' if readme is None else readme
+    # Compare the whole generated table, including IDs/count and remediation metadata.
+    if report.read_text() != upstream_markdown(summary):
+        raise ValueError('Upstream RustSec report drift: review live upstream.md and commit the current report')
+    count = len({r['id'] for r in upstream_rows(summary)})
+    color = 'orange' if count else 'green'
+    badge = f'[![upstream advisories: {count}](https://img.shields.io/badge/upstream_advisories-{count}-{color})](docs/RUSTSEC-UPSTREAM.md)'
+    if readme.read_text().count(badge) != 1:
+        raise ValueError('Upstream RustSec README badge count/color drift')
 
 
 def markdown(summary):
     lines = ['## Shipped Rauthy RustSec audit', '',
              f"Binary SHA-256: `{summary['binary_sha256']}`.",
              f"Advisory database: `{summary['database_commit']}`.",
-             'Every shipped advisory with a patched version blocks, regardless of type or severity.',
+             'Our-fixable shipped advisories block; exact upstream-only crates are reported.',
              'No-patch, build-only and unselected advisories are report-only. No ignore lists.', '']
     for row in summary['findings']:
         patched = ', '.join(row['patched']) or 'none'
@@ -159,6 +222,12 @@ def scan(architecture, output):
     write_json(output / 'cargo-auditable.json', metadata)
     selected = shipped_packages(metadata, tomllib.loads(data.decode()))
     write_lock(output / 'shipped.Cargo.lock', selected)
+    tool_pin = lock['downloads']['cargo-auditable']
+    with tarfile.open(ROOT / '.artifact-bundle' / tool_pin['filename']) as archive:
+        tool_data = archive.extractfile('cargo-auditable-' + lock['toolchains']['cargo_auditable'] + '/Cargo.lock').read()
+    if hashlib.sha256(tool_data).hexdigest() != tool_pin['cargo_lock_sha256']:
+        raise ValueError('Build tooling Cargo.lock digest mismatch')
+    (output / 'tooling.Cargo.lock').write_bytes(tool_data)
     tool_lock = json.loads((ROOT / 'artifacts/cargo-audit.lock.json').read_text())
     pin = tool_lock['archives'][architecture]
     with tempfile.TemporaryDirectory(prefix='rauthy-rustsec-') as temp:
@@ -184,15 +253,22 @@ def scan(architecture, output):
         commit = subprocess.check_output(['git', '-C', str(database), 'rev-parse', 'HEAD'], text=True).strip()
         full = audit(tool, output / 'full.Cargo.lock', database, output / 'full.json')
         runtime = audit(tool, output / 'shipped.Cargo.lock', database, output / 'shipped.json')
-        rows = classify(full, selected)
+        rows = classify(full, selected, upstream=selected)
         expected = [r for r in rows if r['shipped']]
-        if expected != classify(runtime, selected):
+        if expected != classify(runtime, selected, upstream=selected):
             raise ValueError('Full-lock and shipped audit disagree')
+        tooling = audit(tool, output / 'tooling.Cargo.lock', database, output / 'tooling.json')
+        for row in findings(tooling):
+            rows.append({**row, 'shipped': False, 'upstream_only': False,
+                         'decision': 'BLOCK' if row['patched'] else 'REPORT',
+                         'reason': 'our build tooling with patch' if row['patched'] else 'our build tooling without patch'})
     summary = dict(architecture=architecture, binary_sha256=hashlib.sha256((output / 'rauthy').read_bytes()).hexdigest(),
                    cargo_lock_sha256=hashlib.sha256(data).hexdigest(), upstream_commit=lock['upstream']['commit'],
                    tool_version=version, tool_archive_sha256=pin['sha256'], database_commit=commit,
-                   shipped_package_count=len(selected), findings=rows)
+                   shipped_package_count=len(selected), findings=rows,
+                   upstream_paths=dependency_paths(metadata))
     write_json(output / 'summary.json', summary)
+    (output / 'upstream.md').write_text(upstream_markdown(summary), encoding='utf-8')
     (output / 'summary.md').write_text(markdown(summary), encoding='utf-8')
     print(markdown(summary))
 
@@ -209,6 +285,7 @@ def main():
     summary = json.loads((output / 'summary.json').read_text())
     if summary['architecture'] != args.architecture or not summary['shipped_package_count']:
         raise ValueError('Missing/wrong audit coverage')
+    check_committed_report(summary)
     return int(any(r['decision'] == 'BLOCK' for r in summary['findings']))
 
 

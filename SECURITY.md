@@ -7,8 +7,10 @@ GitHub vulnerability reporting channel when available, or upstream Rauthy's secu
 contact. Never put tokens, passwords, keys or identifying production logs in issues.
 
 Both Trivy and Grype must execute successfully. Fixable High/Critical findings
-block: UBI-installable RPM fixes, every fixed non-RPM finding, and repository query
-errors. There are no exemptions or suppression files. Unfixed/deferred findings
+block: UBI-installable RPM fixes, our-fixable non-RPM findings, and repository query
+errors. Rust scanner findings can be reported only when crate/version and advisory
+ID or alias match the verified upstream-only RustSec inventory below; unknown
+classifications still block. There are no exemptions or suppression files. Unfixed/deferred findings
 remain visible and must be monitored. Rust findings come from the binary's embedded
 cargo-auditable crate list, so build-only crates (for example the `zip` used by the
 utoipa-swagger-ui build script) are outside the image scan. The JS inventory
@@ -93,14 +95,28 @@ ambiguous identities, source mismatches, tool errors and incomplete reports fail
 closed. Both the full lock and generated runtime-only audit inventory are scanned
 against the same fresh RustSec database snapshot, whose commit is recorded.
 
-The owner policy of 2026-11-27 is data-driven: **every advisory affecting a shipped
-crate with a nonempty `versions.patched` list blocks**, regardless of severity or
-informational type (including unsound and unmaintained). Shipped advisories with
-no patched version, and all build-only/unselected advisories, are report-only.
-There are no advisory-ID ignore lists. Cargo-audit's own finding exit code is
-parsed, not used as the admission policy; the mandatory final RustSec gate applies
-this rule after runtime/scanner evidence collection. Audit execution errors still
-block. The existing Trivy/Grype High/Critical gate is unchanged and independent.
+The owner decision of 2026-12-14 splits fixable shipped advisories by ownership.
+An upstream-only crate must exactly match the checksum-verified, unmodified
+Cargo.lock of the pinned Rauthy release. These findings are reported in
+[docs/RUSTSEC-UPSTREAM.md](docs/RUSTSEC-UPSTREAM.md), with advisory, version,
+patch requirement, CVSS/aliases, an actual embedded dependency path and upstream
+tracking link where recorded. Both native jobs require the complete generated
+report (including count and IDs) and README badge count/color to match the live
+image result. New advisories and resolved advisories both fail on report drift.
+
+Every our-fixable shipped crate with a patched version blocks, regardless of type
+or severity: crates we add, override or patch cannot use the upstream-only class.
+Inventory absence, ambiguous identity, disagreement with the release lock, missing
+dependency paths, unknown classification and audit errors fail closed. The
+cargo-auditable build tool's checksum-pinned bundled lock is also audited; its
+fixable findings block because we choose that tool version. New Rust tooling must
+be included in the blocking audit before use. Prebuilt cargo-audit retains its
+existing publisher/archive integrity checks; this is not a source audit of its
+executable. No-patch (including unmaintained) and upstream build-only/unselected
+findings keep the 2026-11-27 report-only policy. There are no advisory ignore lists.
+Cargo-audit's finding exit code is parsed; the final mandatory gate applies this
+policy after runtime/scanner collection. The Trivy/Grype UBI rule remains
+independent and blocking for our-fixable findings.
 
 Cargo-audit 0.23.0 is downloaded as an official prebuilt native executable using
 `artifacts/cargo-audit.lock.json` SHA-256 pins; it is never compiled in CI. These
@@ -113,11 +129,12 @@ scanner checks remain intact.
 
 Scheduled/manual runs on main maintain one issue titled "RustSec report-only
 advisories (scheduled tracking)" with the default GITHUB_TOKEN. Only that job has
-issue write access; PR runs never write issues. It requires both native reports,
+issue write access; PR runs never write issues. It assigns `joey-huckabee`, reuses
+the issue on recurrence and closes it when the tracked report-only set is empty. It requires both native reports,
 even when the image gate is red, and never treats missing evidence as a clean
 set. It comments only when report-only identities, patched requirements, shipped
 status or advisory remediation text change. It flags newly available fixes,
-including report-only advisories promoted to blocking, and flags changed advisory
+including our-fixable advisories promoted to blocking, and flags changed advisory
 text for review of replacement guidance. It reuses a closed tracking issue instead
 of creating another. It does not independently discover replacements outside the
 RustSec advisory text; reviewers must assess replacement suitability.
@@ -134,7 +151,7 @@ SHA-256, checked before tool dependency resolution. Acquisition uses `--locked`;
 offline installation uses `--frozen`. This release includes the
 [upstream proc-macro classification correction and format bump](https://github.com/rust-secure-code/cargo-auditable/commit/b81dabf6be3f25f1217e078fee7a502ef6c2b423),
 so it emits format 2 natively. There is no local source patch. The RustSec format
->=2 guard and patched-field admission rule remain enforced. Cargo-audit itself
+>=2 guard and ownership/patch admission rule remain enforced. Cargo-audit itself
 still uses only the checksum-pinned prebuilt executables.
 
 Acquisition retries are limited to three attempts for connection errors, timeouts,
