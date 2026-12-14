@@ -83,6 +83,27 @@ class AuditableLockTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             ARTIFACTS.validate(self.lock)
 
+    def test_owned_tool_lock_is_hash_checked_before_staging(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            source = directory / 'chosen.Cargo.lock'
+            source.write_bytes(self.content)
+            self.lock['downloads']['cargo-auditable']['build_cargo_lock_sha256'] = hashlib.sha256(self.content).hexdigest()
+            ARTIFACTS.stage_tooling_lock(self.lock, directory, source)
+            self.assertEqual((directory / 'cargo-auditable.Cargo.lock').read_bytes(), self.content)
+            source.write_bytes(b'substituted tool lock')
+            with self.assertRaises(ValueError):
+                ARTIFACTS.stage_tooling_lock(self.lock, directory, source)
+            source.unlink()
+            with self.assertRaises(FileNotFoundError):
+                ARTIFACTS.stage_tooling_lock(self.lock, directory, source)
+
+    def test_owned_tool_lock_pin_cannot_be_omitted(self):
+        for digest in ('', 'not-a-sha256'):
+            self.lock['downloads']['cargo-auditable']['build_cargo_lock_sha256'] = digest
+            with self.assertRaises(AssertionError):
+                ARTIFACTS.validate(self.lock)
+
 
 class FidoCacheTests(unittest.TestCase):
     def setUp(self):

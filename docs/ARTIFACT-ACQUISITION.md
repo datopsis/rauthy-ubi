@@ -6,7 +6,9 @@ archive URL and verify a recorded SHA-256; this is integrity pinning, not a publ
 signature. Rust hashes come from channel-rust-1.98.0.toml; Node hashes from its
 SHASUMS256.txt; wasm-bindgen hashes from GitHub release asset metadata. The
 cargo-auditable 0.7.8 crate hash is the crates.io registry checksum; its own
-published Cargo.lock is fetched with `--locked` and built offline with `--frozen`.
+published Cargo.lock is hash-verified, then replaced only for this tool with our
+separately pinned owned lock. Its dependencies are fetched with `--locked` and
+built offline with `--frozen`; Rauthy release locks remain unchanged.
 
 Runtime RPMs were resolved with weak dependencies disabled against UBI 9 BaseOS,
 AppStream, and CodeReady Builder, per architecture. NEVRAs and hashes are recorded
@@ -219,11 +221,16 @@ means the RustSec gate cannot establish coverage, not that it found no advisorie
 
 Cargo-auditable 0.7.8 is the unmodified official publisher crate archive, pinned by
 SHA-256 in both architecture locks. Its bundled Cargo.lock has a separate recorded
-SHA-256, checked before tool dependency resolution. Acquisition uses `--locked`;
-offline installation uses `--frozen`. This release includes the
+SHA-256, checked before tool dependency resolution. Our separate
+`artifacts/cargo-auditable.Cargo.lock` replaces only this build tool's lock;
+its `build_cargo_lock_sha256` is pinned in both architecture locks, checked during
+acquisition, included in the bundle checksum manifest and checked by the RustSec
+gate. Both release locks from Rauthy remain unchanged. Acquisition uses `--locked`,
+offline installation uses `--frozen`, and the final build checks all three locks
+for mutation. This release includes the
 [upstream proc-macro classification correction and format bump](https://github.com/rust-secure-code/cargo-auditable/commit/b81dabf6be3f25f1217e078fee7a502ef6c2b423),
 so it emits format 2 natively. There is no local source patch. The RustSec format
->=2 guard and patched-field admission rule remain enforced. Cargo-audit itself
+>=2 guard and ownership/patch admission rule remain enforced. Cargo-audit itself
 still uses only the checksum-pinned prebuilt executables.
 
 ## Bounded download retries
@@ -250,3 +257,24 @@ existing signature, root/chain, CRLs, serial and freshness checks before recordi
 it. CRLs likewise retain signature/revocation validation; retries never cache or
 substitute a verification verdict. This does not make a 404 or a republished,
 changed feed recoverable without an owner-reviewed lock refresh.
+
+
+## Owned cargo-auditable tooling lock (2026-12-14)
+
+The first upstream-only policy run correctly blocked four advisories in the
+publisher's tooling lock: serde_json 1.0.145 (RUSTSEC-2026-0649, -0650, -0659)
+and rustix 1.1.2 (RUSTSEC-2026-0486). These are ours to fix, outside the
+upstream-only Rauthy policy. Cargo-auditable 0.7.8 remains the publisher source;
+its code and format-2 inventory implementation are unpatched.
+
+[Actions resolution and audit](https://github.com/datopsis/rauthy-ubi/actions/runs/49310884138)
+used the pinned Rust 1.98.0 toolchain and the verified official tool archive.
+Cargo updated serde_json to 1.0.157 and rustix to 1.1.6. Required transitive
+changes were libc 0.2.177 → 0.2.191, linux-raw-sys 0.11.0 → 0.12.1, and
+replacement of ryu 1.0.20 with zmij 1.0.23. No other packages changed.
+`cargo metadata --locked` verified resolution; RustSec reported zero findings
+against database `b6851d9804ea3ce4912c3075151cab06c5697a65`.
+The committed tool lock SHA-256 is
+`b7806834bf54df82bf1fa257870bafea6fdb4c4d22e122ab58716c2a60b799cf`.
+This is a tool-only dependency change, not a patch to Rauthy's Cargo.lock or
+frontend lock. Both native builds must still compile, scan and test this input.

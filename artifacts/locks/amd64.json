@@ -67,7 +67,8 @@
       "url": "https://static.crates.io/crates/cargo-auditable/cargo-auditable-0.7.8.crate",
       "sha256": "fb53604bb3adb21bf08e2ba8277a9b6aa33e3d67345adf53f9889a71b3978cf2",
       "filename": "cargo-auditable.crate",
-      "cargo_lock_sha256": "4c0bc0d769e2cf1adc3b4abc038cbb2bb2e732e071ed3ab3778af559ff7911c0"
+      "cargo_lock_sha256": "4c0bc0d769e2cf1adc3b4abc038cbb2bb2e732e071ed3ab3778af559ff7911c0",
+      "build_cargo_lock_sha256": "b7806834bf54df82bf1fa257870bafea6fdb4c4d22e122ab58716c2a60b799cf"
     }
   },
   "packages": [

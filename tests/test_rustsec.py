@@ -181,5 +181,70 @@ class UpstreamPolicyTests(unittest.TestCase):
             rustsec.dependency_paths(meta)
 
 
+class OwnedToolingTests(unittest.TestCase):
+    def test_all_fixable_tooling_types_block_even_when_not_shipped(self):
+        for kind in (None, 'unsound', 'unmaintained'):
+            row, = rustsec.tooling_findings(report(finding(['>=2'], informational=kind), warning=bool(kind)))
+            self.assertEqual(row['decision'], 'BLOCK')
+            self.assertFalse(row['shipped'])
+            self.assertFalse(row['upstream_only'])
+        row, = rustsec.tooling_findings(report(finding([])))
+        self.assertEqual(row['decision'], 'REPORT')
+
+
+class TrackingLifecycleTests(unittest.TestCase):
+    def publish(self, reports, previous, issue_state='OPEN'):
+        import tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            for r in reports:
+                r = dict(r, database_commit='test-db')
+                output = directory / f"rustsec-{r['architecture']}-test"
+                output.mkdir()
+                (output / 'summary.json').write_text(json.dumps(r))
+            encoded = base64.b64encode(zlib.compress(json.dumps(previous).encode())).decode()
+            marker = f'<!-- rustsec-state {encoded} -->'
+            calls = []
+
+            def gh(*args):
+                calls.append(args)
+                if args[:2] == ('issue', 'list'):
+                    return json.dumps([dict(number=1, title=tracking.TITLE, state=issue_state)])
+                if args == ('api', 'repos/test/repo/issues/1'):
+                    return json.dumps(dict(body=marker))
+                if args[:3] == ('api', '--paginate', '--slurp'):
+                    return '[[]]'
+                return ''
+
+            argv = ['tracking', '--repo', 'test/repo', '--assignee', 'test-owner',
+                    '--run-url', 'https://example.test/run', '--reports', str(directory)]
+            with patch('sys.argv', argv), patch.object(tracking, 'gh', side_effect=gh):
+                tracking.main()
+            return calls
+
+    def test_unchanged_set_assigns_owner_without_comment(self):
+        reports = TrackingTests().reports()
+        calls = self.publish(reports, tracking.state(reports))
+        self.assertFalse(any(c[:2] == ('issue', 'comment') for c in calls))
+        self.assertTrue(any('--add-assignee' in c and 'test-owner' in c for c in calls))
+
+    def test_empty_set_comments_once_and_closes_then_retries_silently(self):
+        previous = tracking.state(TrackingTests().reports())
+        clean = [dict(architecture=arch, findings=[]) for arch in ('amd64', 'arm64')]
+        calls = self.publish(clean, previous)
+        self.assertEqual(sum(c[:2] == ('issue', 'comment') for c in calls), 1)
+        self.assertTrue(any(c[:2] == ('issue', 'close') for c in calls))
+        calls = self.publish(clean, [])
+        self.assertFalse(any(c[:2] == ('issue', 'comment') for c in calls))
+        self.assertTrue(any(c[:2] == ('issue', 'close') for c in calls))
+
+    def test_closed_issue_reopens_without_duplicate_set_comment(self):
+        reports = TrackingTests().reports()
+        calls = self.publish(reports, tracking.state(reports), issue_state='CLOSED')
+        self.assertTrue(any(c[:2] == ('issue', 'reopen') for c in calls))
+        self.assertFalse(any(c[:2] == ('issue', 'comment') for c in calls))
+
+
 if __name__ == '__main__':
     unittest.main()

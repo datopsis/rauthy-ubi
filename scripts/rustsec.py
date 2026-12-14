@@ -122,6 +122,13 @@ def classify(full, shipped, upstream=()):
     return sorted(result, key=lambda r: (r['id'], r['name'], r['version'], r['source'] or ''))
 
 
+def tooling_findings(report):
+    return [{**row, 'shipped': False, 'upstream_only': False,
+             'decision': 'BLOCK' if row['patched'] else 'REPORT',
+             'reason': 'our build tooling with patch' if row['patched'] else 'our build tooling without patch'}
+            for row in findings(report)]
+
+
 def dependency_paths(metadata):
     packages = metadata['packages']
     root, = [i for i, p in enumerate(packages) if p.get('root')]
@@ -186,7 +193,7 @@ def markdown(summary):
              f"Binary SHA-256: `{summary['binary_sha256']}`.",
              f"Advisory database: `{summary['database_commit']}`.",
              'Our-fixable shipped advisories block; exact upstream-only crates are reported.',
-             'No-patch, build-only and unselected advisories are report-only. No ignore lists.', '']
+             'No-patch and upstream build-only/unselected advisories are report-only. No ignore lists.', '']
     for row in summary['findings']:
         patched = ', '.join(row['patched']) or 'none'
         lines.append(f"- **{row['decision']}** {row['id']}: {row['name']} {row['version']} "
@@ -227,6 +234,9 @@ def scan(architecture, output):
         tool_data = archive.extractfile('cargo-auditable-' + lock['toolchains']['cargo_auditable'] + '/Cargo.lock').read()
     if hashlib.sha256(tool_data).hexdigest() != tool_pin['cargo_lock_sha256']:
         raise ValueError('Build tooling Cargo.lock digest mismatch')
+    tool_data = (ROOT / '.artifact-bundle/cargo-auditable.Cargo.lock').read_bytes()
+    if hashlib.sha256(tool_data).hexdigest() != tool_pin['build_cargo_lock_sha256']:
+        raise ValueError('Owned build tooling Cargo.lock digest mismatch')
     (output / 'tooling.Cargo.lock').write_bytes(tool_data)
     tool_lock = json.loads((ROOT / 'artifacts/cargo-audit.lock.json').read_text())
     pin = tool_lock['archives'][architecture]
@@ -258,15 +268,12 @@ def scan(architecture, output):
         if expected != classify(runtime, selected, upstream=selected):
             raise ValueError('Full-lock and shipped audit disagree')
         tooling = audit(tool, output / 'tooling.Cargo.lock', database, output / 'tooling.json')
-        for row in findings(tooling):
-            rows.append({**row, 'shipped': False, 'upstream_only': False,
-                         'decision': 'BLOCK' if row['patched'] else 'REPORT',
-                         'reason': 'our build tooling with patch' if row['patched'] else 'our build tooling without patch'})
+        rows.extend(tooling_findings(tooling))
     summary = dict(architecture=architecture, binary_sha256=hashlib.sha256((output / 'rauthy').read_bytes()).hexdigest(),
                    cargo_lock_sha256=hashlib.sha256(data).hexdigest(), upstream_commit=lock['upstream']['commit'],
                    tool_version=version, tool_archive_sha256=pin['sha256'], database_commit=commit,
                    shipped_package_count=len(selected), findings=rows,
-                   upstream_paths=dependency_paths(metadata))
+                   upstream_paths=dependency_paths(metadata), tooling_lock_sha256=hashlib.sha256(tool_data).hexdigest())
     write_json(output / 'summary.json', summary)
     (output / 'upstream.md').write_text(upstream_markdown(summary), encoding='utf-8')
     (output / 'summary.md').write_text(markdown(summary), encoding='utf-8')
@@ -285,6 +292,9 @@ def main():
     summary = json.loads((output / 'summary.json').read_text())
     if summary['architecture'] != args.architecture or not summary['shipped_package_count']:
         raise ValueError('Missing/wrong audit coverage')
+    pin = json.loads((ROOT / f'artifacts/locks/{args.architecture}.json').read_text())
+    if summary['tooling_lock_sha256'] != pin['downloads']['cargo-auditable']['build_cargo_lock_sha256']:
+        raise ValueError('Tooling audit does not match the chosen build lock')
     check_committed_report(summary)
     return int(any(r['decision'] == 'BLOCK' for r in summary['findings']))
 

@@ -46,7 +46,9 @@ Rust 1.98.0, Node 22.23.5 (bundled npm), wasm-bindgen 0.2.130, UBI image digests
 and runtime RPM NEVRAs and SHA-256. Acquisition verifies downloads; Rust uses
 `cargo fetch --locked` followed by `cargo build --frozen`; npm uses the unchanged
 upstream package-lock for acquisition and `npm ci --offline` in a network-disabled
-build stage. No upstream lockfile is patched. FIDO metadata is a separately SHA-256-pinned, signature/chain/CRL-verified feed snapshot, transformed offline
+build stage. Rauthy's upstream locks are unchanged. Our cargo-auditable build tool uses a
+separately hash-pinned [owned tooling lock](docs/ARTIFACT-ACQUISITION.md#owned-cargo-auditable-tooling-lock-2026-12-14)
+to fix its dependencies; it remains blocking under RustSec. FIDO metadata is a separately SHA-256-pinned, signature/chain/CRL-verified feed snapshot, transformed offline
 by upstream's `fido-mds-prep` tool before the release build. The public feed is
 mutable: retain the verified acquisition bundle as evidence after it rotates. Rebuilds
 also require current certificates, CRLs and feed nextUpdate. Optional

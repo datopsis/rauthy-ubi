@@ -24,7 +24,8 @@ def validate(lock):
         assert item['url'].startswith('https://')
         assert re.fullmatch(r'[0-9a-f]{64}', item['sha256'])
         assert Path(item['filename']).name == item['filename']
-    assert re.fullmatch(r'[0-9a-f]{64}', lock['downloads']['cargo-auditable']['cargo_lock_sha256'])
+    for field in ('cargo_lock_sha256', 'build_cargo_lock_sha256'):
+        assert re.fullmatch(r'[0-9a-f]{64}', lock['downloads']['cargo-auditable'][field])
     for section in ('packages', 'build_packages'):
         assert lock[section]
         assert len({p['nevra'] for p in lock[section]}) == len(lock[section])
@@ -98,6 +99,16 @@ def verify_auditable(lock, directory):
     assert hashlib.sha256(content).hexdigest() == item['cargo_lock_sha256'], 'cargo-auditable Cargo.lock'
 
 
+def stage_tooling_lock(lock, directory, source=None):
+    # This is our chosen build-tool lock, never Rauthy's release lock.
+    source = source or Path(__file__).resolve().parents[1] / 'artifacts/cargo-auditable.Cargo.lock'
+    content = source.read_bytes()
+    digest = lock['downloads']['cargo-auditable']['build_cargo_lock_sha256']
+    if hashlib.sha256(content).hexdigest() != digest:
+        raise ValueError('Owned cargo-auditable build lock digest mismatch')
+    (directory / 'cargo-auditable.Cargo.lock').write_bytes(content)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('mode', choices=['validate-lock', 'acquire', 'acquire-source', 'acquire-fido'])
@@ -124,6 +135,7 @@ def main():
                 acquire(item, args.output)
         verify_source(lock, args.output)
         verify_auditable(lock, args.output)
+        stage_tooling_lock(lock, args.output)
         for item in lock['packages']:
             acquire(item, args.output / 'rpms')
         for item in lock['build_packages']:
@@ -132,7 +144,8 @@ def main():
         (args.output / 'SHA256SUMS').write_text(''.join(
             f"{p['sha256']}  rpms/{p['filename']}\n" for p in lock['packages']) + ''.join(
             f"{p['sha256']}  {p['filename']}\n" for p in lock['downloads'].values()) + ''.join(
-            f"{p['sha256']}  build-rpms/{p['filename']}\n" for p in lock['build_packages']))
+            f"{p['sha256']}  build-rpms/{p['filename']}\n" for p in lock['build_packages']) +
+            f"{lock['downloads']['cargo-auditable']['build_cargo_lock_sha256']}  cargo-auditable.Cargo.lock\n")
         (args.output / 'NEVRAS').write_text(''.join(sorted(p['nevra'] + '\n' for p in [*lock['packages']])))
 
 

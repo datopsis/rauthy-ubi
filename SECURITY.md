@@ -108,7 +108,7 @@ Every our-fixable shipped crate with a patched version blocks, regardless of typ
 or severity: crates we add, override or patch cannot use the upstream-only class.
 Inventory absence, ambiguous identity, disagreement with the release lock, missing
 dependency paths, unknown classification and audit errors fail closed. The
-cargo-auditable build tool's checksum-pinned bundled lock is also audited; its
+cargo-auditable build tool's checksum-pinned owned build lock is also audited; its
 fixable findings block because we choose that tool version. New Rust tooling must
 be included in the blocking audit before use. Prebuilt cargo-audit retains its
 existing publisher/archive integrity checks; this is not a source audit of its
@@ -147,8 +147,13 @@ limitations. Updating upstream dependencies remains a separate reviewed change.
 
 Cargo-auditable 0.7.8 is the unmodified official publisher crate archive, pinned by
 SHA-256 in both architecture locks. Its bundled Cargo.lock has a separate recorded
-SHA-256, checked before tool dependency resolution. Acquisition uses `--locked`;
-offline installation uses `--frozen`. This release includes the
+SHA-256, checked before tool dependency resolution. Our separate
+`artifacts/cargo-auditable.Cargo.lock` replaces only this build tool's lock;
+its `build_cargo_lock_sha256` is pinned in both architecture locks, checked during
+acquisition, included in the bundle checksum manifest and checked by the RustSec
+gate. Both release locks from Rauthy remain unchanged. Acquisition uses `--locked`,
+offline installation uses `--frozen`, and the final build checks all three locks
+for mutation. This release includes the
 [upstream proc-macro classification correction and format bump](https://github.com/rust-secure-code/cargo-auditable/commit/b81dabf6be3f25f1217e078fee7a502ef6c2b423),
 so it emits format 2 natively. There is no local source patch. The RustSec format
 >=2 guard and ownership/patch admission rule remain enforced. Cargo-audit itself
