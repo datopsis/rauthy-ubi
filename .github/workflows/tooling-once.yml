@@ -1,0 +1,26 @@
+name: Resolve tooling lock once
+on:
+  push:
+    branches: [maintenance/auditable-lock-20261214]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    name: Resolve and audit our tooling lock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check disk
+        run: df -h
+      - name: Resolve only the two vulnerable tooling dependencies and audit
+        run: python3 scripts/refresh-tooling-once.py
+      - name: Retain resolution and audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tooling-refresh
+          path: tooling-refresh/
+          retention-days: 14
