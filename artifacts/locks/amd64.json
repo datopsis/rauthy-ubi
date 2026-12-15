@@ -58,9 +58,9 @@
     },
     "fido-mds": {
       "url": "https://mds.fidoalliance.org/",
-      "sha256": "8e70fff154924c541323a88f0140c9f48d404904564eb2457537c8262bfcaeb9",
+      "sha256": "11854a57d0ebe260f45fd365aa34cb65303b3f678e187f20f6e57757c6974716",
       "filename": "fido-mds.jwt",
-      "blob_number": 309,
+      "blob_number": 310,
       "next_update": "2027-01-01"
     },
     "cargo-auditable": {
