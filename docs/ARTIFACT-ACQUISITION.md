@@ -67,10 +67,10 @@ integrity evidence, not indefinite permission to consume stale metadata.
 The maintenance/host checks use installed OpenSSL 3 and Python's standard library;
 there is no new Python or cryptographic dependency. Upstream lockfiles are unchanged.
 
-The verified refresh is serial **303**, `nextUpdate` **2026-12-01**, SHA-256
-`249feb898909acb807bb035641bea72b159900d9385f13bcad5a08f8d5691710`.
+The verified refresh on 2026-12-15 is serial **310**, `nextUpdate` **2027-01-01**, SHA-256
+`11854a57d0ebe260f45fd365aa34cb65303b3f678e187f20f6e57757c6974716`.
 `artifacts/fido-mds/refresh-evidence.json` records the verification time and
-exact change from serial 302. This authenticates publisher bytes, not the truth
+exact change from serial 309. This authenticates publisher bytes, not the truth
 of vendor assertions, entry attestation roots/revocation, or runtime attestation
 policy. Full production qualification remains outstanding.
 
@@ -98,7 +98,7 @@ the URL has not changed; there is no grace period. Refresh to a newer verified
 feed before that deadline. This build-time policy does not refresh or stop
 existing running instances.
 
-The daily/manual `FIDO MDS refresh tracking` workflow runs only on `main`, never
+The daily (07:17 UTC)/manual `FIDO MDS refresh tracking` workflow runs only on `main`, never
 on pull requests. It uses the same verifier in read-only report mode, fails on
 any verification error and only reports higher serials. With the default
 GITHUB_TOKEN and job-scoped `issues: write`, it opens or updates one marked
