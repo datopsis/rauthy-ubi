@@ -12,6 +12,44 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  fido:
+    name: FIDO metadata
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      cache_key: ${{ steps.key.outputs.cache_key }}
+    env:
+      FIDO_MDS_CACHE_DIR: ${{ github.workspace }}/.fido-mds-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Key portable feed bytes by their locked SHA-256
+        id: key
+        run: |
+          python3 - <<'PY' >> "${GITHUB_OUTPUT}"
+          import json, re
+          feeds = [json.load(open(f'artifacts/locks/{arch}.json'))['downloads']['fido-mds'] for arch in ('amd64', 'arm64')]
+          assert feeds[0] == feeds[1], 'architecture FIDO pins differ'
+          digest = feeds[0]['sha256']
+          assert re.fullmatch('[0-9a-f]{64}', digest), 'invalid FIDO digest'
+          print(f'cache_key=fido-mds-{digest}')
+          PY
+      - name: Restore FIDO feed cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .fido-mds-cache/fido-mds.jwt
+          key: ${{ steps.key.outputs.cache_key }}
+      - name: Verify FIDO feed on every run, including cache hits
+        id: verified
+        run: python3 scripts/artifacts.py acquire-fido artifacts/locks/amd64.json --output "${RUNNER_TEMP}/verified-fido"
+      - name: Save only the successfully verified feed
+        if: ${{ success() && steps.verified.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .fido-mds-cache/fido-mds.jwt
+          key: ${{ steps.key.outputs.cache_key }}
   lint:
     name: lint
     runs-on: ubuntu-24.04
@@ -49,6 +87,7 @@ jobs:
           severity: CRITICAL,HIGH
   native:
     name: image (${{ matrix.architecture }})
+    needs: fido
     strategy:
       fail-fast: false
       matrix:
@@ -64,6 +103,7 @@ jobs:
     env:
       ARCHITECTURE: ${{ matrix.architecture }}
       TEST_IMAGE: rauthy-ubi:test
+      FIDO_MDS_CACHE_DIR: ${{ github.workspace }}/.fido-mds-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,6 +116,11 @@ jobs:
           df -h
       - name: Set up native BuildKit
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Restore portable FIDO feed bytes (verification still required)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .fido-mds-cache/fido-mds.jwt
+          key: ${{ needs.fido.outputs.cache_key }}
       - name: Acquire and verify locked inputs
         id: inputs
         env:
@@ -96,6 +141,15 @@ jobs:
             LOCK_SHA256=${{ steps.inputs.outputs.lock_sha256 }}
           cache-from: type=gha,scope=rauthy-${{ matrix.architecture }}
           cache-to: type=gha,mode=max,scope=rauthy-${{ matrix.architecture }}
+      - name: Audit cargo-auditable data from the shipped Rauthy binary
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          mkdir -p "rustsec-${ARCHITECTURE}"
+          container=$(docker create "${TEST_IMAGE}")
+          trap 'docker rm -f "${container}" >/dev/null' EXIT
+          docker cp "${container}:/usr/local/bin/rauthy" "rustsec-${ARCHITECTURE}/rauthy"
+          python3 scripts/rustsec.py scan "${ARCHITECTURE}"
+          cat "rustsec-${ARCHITECTURE}/summary.md" >> "${GITHUB_STEP_SUMMARY}"
       - name: Build pinned PostgreSQL
         run: bash scripts/build-postgres.sh
       - name: Verify image provenance and size
@@ -151,6 +205,21 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 11
         run: bash scripts/run-vulnerability-gate.sh "${ARCHITECTURE}"
+      - name: Enforce RustSec ownership and committed upstream report
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 scripts/rustsec.py gate "${ARCHITECTURE}"
+      - name: Retain RustSec audit evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rustsec-${{ matrix.architecture }}-${{ github.sha }}
+          path: |
+            rustsec-${{ matrix.architecture }}/*.json
+            rustsec-${{ matrix.architecture }}/*.md
+            rustsec-${{ matrix.architecture }}/*.lock
+            rustsec-${{ matrix.architecture }}/*.txt
+          retention-days: 14
+          if-no-files-found: warn
       - name: Retain sanitized evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -277,6 +346,33 @@ jobs:
         run: |
           python3 scripts/build-time-tracking.py --repo "${GITHUB_REPOSITORY}" --run-url "${RUN_URL}" \
             --summary build-time-audit.json --markdown build-time-audit.md
+  rustsec-tracking:
+    name: RustSec report-only tracking
+    needs: native
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: rustsec-tracking
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rustsec-*-${{ github.sha }}
+          path: .rustsec-evidence
+      - name: Maintain one issue and flag new fixes or replacement guidance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 scripts/rustsec-tracking.py --repo "${GITHUB_REPOSITORY}" \
+            --run-url "${RUN_URL}" --reports .rustsec-evidence --assignee joey-huckabee
   image:
     name: image
     if: ${{ always() }}

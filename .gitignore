@@ -1,4 +1,5 @@
 .artifact-bundle/
+.fido-mds-cache/
 .test-work/
 __pycache__/
 *.pyc

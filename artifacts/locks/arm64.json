@@ -3,20 +3,20 @@
   "architecture": "arm64",
   "rpm_architecture": "aarch64",
   "upstream": {
-    "version": "0.37.2",
-    "tag": "v0.37.2",
-    "commit": "fe6bcb95192e8a83c29e2b525bf4960933bea3bd",
+    "version": "0.38.2",
+    "tag": "v0.38.2",
+    "commit": "20f0c20dad27639f4237028a7b33008b0bd026e5",
     "lockfiles": {
-      "Cargo.lock": "169a131e3add8284873b5feb51a4fec3e9e67a3434c11ed3a5b633429a9a2373",
-      "frontend/package-lock.json": "85083461668c837c35da81d979f11cb8434383c7878169bf3b0240b80044f2e0"
+      "Cargo.lock": "c03c840fa39b46914458e85fadd0ed0a6ae3c6351c24594bbd8fe3e09dd830db",
+      "frontend/package-lock.json": "c7a04d30f6c0133246bae17f4406904533efbf2c870bc3ed6bb451977d6f5ee5"
     }
   },
   "toolchains": {
-    "rust": "1.95.0",
+    "rust": "1.98.0",
     "node": "22.23.5",
     "npm": "10.9.9",
-    "wasm_bindgen": "0.2.129",
-    "cargo_auditable": "0.7.7"
+    "wasm_bindgen": "0.2.130",
+    "cargo_auditable": "0.7.8"
   },
   "base_images": {
     "builder": {
@@ -32,18 +32,18 @@
   },
   "downloads": {
     "source": {
-      "url": "https://codeload.github.com/sebadob/rauthy/tar.gz/fe6bcb95192e8a83c29e2b525bf4960933bea3bd",
-      "sha256": "8a05996bd23e2a409c5e7fdf6f3fef87b3ccc4a1b3e731762904aee9fb010bd6",
+      "url": "https://codeload.github.com/sebadob/rauthy/tar.gz/20f0c20dad27639f4237028a7b33008b0bd026e5",
+      "sha256": "cba977a36ba69df18c722f753138c184917d54f9970f5aa5469cbfa7ffd58925",
       "filename": "source.tar.gz"
     },
     "rust": {
-      "url": "https://static.rust-lang.org/dist/2026-04-16/rust-1.95.0-aarch64-unknown-linux-gnu.tar.xz",
-      "sha256": "094c9c36531911c5cc7dd6ab2d3069ab8dcd744d6239b0bda1387b243dfc391e",
+      "url": "https://static.rust-lang.org/dist/2026-08-20/rust-1.98.0-aarch64-unknown-linux-gnu.tar.xz",
+      "sha256": "ac9283184301aeed06ecc9f5aa4c1be7041e18a1b197b6cb6c5d162d98f566da",
       "filename": "rust.tar.xz"
     },
     "rust-wasm": {
-      "url": "https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-wasm32-unknown-unknown.tar.xz",
-      "sha256": "5587b89ff69623d09e476439d44a24453b4e4ea3d5e0b53a5c0a935151ff3fd1",
+      "url": "https://static.rust-lang.org/dist/2026-08-20/rust-std-1.98.0-wasm32-unknown-unknown.tar.xz",
+      "sha256": "3bb537c09555b96020a38a3a8810c38908b194eff3c2cb6184a45dda5c6828de",
       "filename": "rust-wasm.tar.xz"
     },
     "node": {
@@ -52,21 +52,23 @@
       "filename": "node.tar.xz"
     },
     "wasm-bindgen": {
-      "url": "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/wasm-bindgen-0.2.129-aarch64-unknown-linux-musl.tar.gz",
-      "sha256": "2ed4351c35dd9440308bbb02767d47ea278efe851a52465300f3c94f5b6c2a87",
+      "url": "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-aarch64-unknown-linux-musl.tar.gz",
+      "sha256": "99ffc93ce80081b91632e2b539b782821a8f3439ab0fddc645287462b2f55d3d",
       "filename": "wasm-bindgen.tar.gz"
     },
     "fido-mds": {
       "url": "https://mds.fidoalliance.org/",
-      "sha256": "bcdf74e5c25d529de6007f1e49b53bed01d38ce57452e2585f71c7fd95ff0b09",
+      "sha256": "8e70fff154924c541323a88f0140c9f48d404904564eb2457537c8262bfcaeb9",
       "filename": "fido-mds.jwt",
-      "blob_number": 301,
-      "next_update": "2026-12-01"
+      "blob_number": 309,
+      "next_update": "2027-01-01"
     },
     "cargo-auditable": {
-      "url": "https://static.crates.io/crates/cargo-auditable/cargo-auditable-0.7.7.crate",
-      "sha256": "ccdd489bc94d1338cd04389a842e00661300331ec915fb376b4810ef7d480b5d",
-      "filename": "cargo-auditable.crate"
+      "url": "https://static.crates.io/crates/cargo-auditable/cargo-auditable-0.7.8.crate",
+      "sha256": "fb53604bb3adb21bf08e2ba8277a9b6aa33e3d67345adf53f9889a71b3978cf2",
+      "filename": "cargo-auditable.crate",
+      "cargo_lock_sha256": "4c0bc0d769e2cf1adc3b4abc038cbb2bb2e732e071ed3ab3778af559ff7911c0",
+      "build_cargo_lock_sha256": "b7806834bf54df82bf1fa257870bafea6fdb4c4d22e122ab58716c2a60b799cf"
     }
   },
   "packages": [
@@ -192,46 +194,46 @@
       "name": "glibc",
       "epoch": 0,
       "version": "2.34",
-      "release": "290.el9_9",
+      "release": "290.el9_9.2",
       "architecture": "aarch64",
-      "nevra": "glibc-0:2.34-290.el9_9.aarch64",
-      "filename": "glibc-2.34-290.el9_9.aarch64.rpm",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-2.34-290.el9_9.aarch64.rpm",
+      "nevra": "glibc-0:2.34-290.el9_9.2.aarch64",
+      "filename": "glibc-2.34-290.el9_9.2.aarch64.rpm",
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-2.34-290.el9_9.2.aarch64.rpm",
       "repository": "ubi-9-baseos-rpms",
-      "size": 1814067,
-      "sha256": "4f0c28fec15116b51cc2d5302dfac4baf044e650761de71756d21372db1074a4",
+      "size": 1814712,
+      "sha256": "405f69a242ac4e9c6c4fa9e4b20247262c7743da46034e9563ad1838d9021dc7",
       "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51",
-      "source_rpm": "glibc-2.34-290.el9_9.src.rpm"
+      "source_rpm": "glibc-2.34-290.el9_9.2.src.rpm"
     },
     {
       "name": "glibc-common",
       "epoch": 0,
       "version": "2.34",
-      "release": "290.el9_9",
+      "release": "290.el9_9.2",
       "architecture": "aarch64",
-      "nevra": "glibc-common-0:2.34-290.el9_9.aarch64",
-      "filename": "glibc-common-2.34-290.el9_9.aarch64.rpm",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-common-2.34-290.el9_9.aarch64.rpm",
+      "nevra": "glibc-common-0:2.34-290.el9_9.2.aarch64",
+      "filename": "glibc-common-2.34-290.el9_9.2.aarch64.rpm",
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-common-2.34-290.el9_9.2.aarch64.rpm",
       "repository": "ubi-9-baseos-rpms",
-      "size": 313142,
-      "sha256": "b54737ad2b1acfb03c196f8095b620590cdc955694606bdabe3b3c1dbf2462d5",
+      "size": 312197,
+      "sha256": "87f7e8500b51823fcadab80d8d5dd4e85f2a9feb146e610e3d9f3cdfcc2df8a7",
       "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51",
-      "source_rpm": "glibc-2.34-290.el9_9.src.rpm"
+      "source_rpm": "glibc-2.34-290.el9_9.2.src.rpm"
     },
     {
       "name": "glibc-minimal-langpack",
       "epoch": 0,
       "version": "2.34",
-      "release": "290.el9_9",
+      "release": "290.el9_9.2",
       "architecture": "aarch64",
-      "nevra": "glibc-minimal-langpack-0:2.34-290.el9_9.aarch64",
-      "filename": "glibc-minimal-langpack-2.34-290.el9_9.aarch64.rpm",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-minimal-langpack-2.34-290.el9_9.aarch64.rpm",
+      "nevra": "glibc-minimal-langpack-0:2.34-290.el9_9.2.aarch64",
+      "filename": "glibc-minimal-langpack-2.34-290.el9_9.2.aarch64.rpm",
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-minimal-langpack-2.34-290.el9_9.2.aarch64.rpm",
       "repository": "ubi-9-baseos-rpms",
-      "size": 31149,
-      "sha256": "a243c78096637de87c0fd69ac5f86a748b5cd0f111be16abb71e960b53c19fbd",
+      "size": 30401,
+      "sha256": "aefc5356f338811a3aca7138d505982361de9fd607eeab8db9664376fd31cc7a",
       "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51",
-      "source_rpm": "glibc-2.34-290.el9_9.src.rpm"
+      "source_rpm": "glibc-2.34-290.el9_9.2.src.rpm"
     },
     {
       "name": "gmp",
@@ -476,17 +478,17 @@
     {
       "name": "openssl-libs",
       "epoch": 1,
-      "version": "3.5.9",
+      "version": "3.5.10",
       "release": "1.el9_9",
       "architecture": "aarch64",
-      "nevra": "openssl-libs-1:3.5.9-1.el9_9.aarch64",
-      "filename": "openssl-libs-3.5.9-1.el9_9.aarch64.rpm",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/o/openssl-libs-3.5.9-1.el9_9.aarch64.rpm",
+      "nevra": "openssl-libs-1:3.5.10-1.el9_9.aarch64",
+      "filename": "openssl-libs-3.5.10-1.el9_9.aarch64.rpm",
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/o/openssl-libs-3.5.10-1.el9_9.aarch64.rpm",
       "repository": "ubi-9-baseos-rpms",
-      "size": 2297998,
-      "sha256": "d9a422cd4d50030a0769bccf2e5487f023885643f1163e14e2071908a97645cd",
+      "size": 2303227,
+      "sha256": "4763fa387a7193ffd151ab502ae4e3770a65c820f11a9e9bd8e4b4ff57a2d82c",
       "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51",
-      "source_rpm": "openssl-3.5.9-1.el9_9.src.rpm"
+      "source_rpm": "openssl-3.5.10-1.el9_9.src.rpm"
     },
     {
       "name": "p11-kit",
@@ -1320,66 +1322,76 @@
       "name": "glibc",
       "epoch": 0,
       "version": "2.34",
-      "release": "290.el9_9",
+      "release": "290.el9_9.2",
       "architecture": "aarch64",
-      "nevra": "glibc-0:2.34-290.el9_9.aarch64",
-      "filename": "glibc-2.34-290.el9_9.aarch64.rpm",
+      "nevra": "glibc-0:2.34-290.el9_9.2.aarch64",
+      "filename": "glibc-2.34-290.el9_9.2.aarch64.rpm",
       "repository": "ubi-9-baseos-rpms",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-2.34-290.el9_9.aarch64.rpm",
-      "sha256": "4f0c28fec15116b51cc2d5302dfac4baf044e650761de71756d21372db1074a4",
-      "size": 1814067
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-2.34-290.el9_9.2.aarch64.rpm",
+      "sha256": "405f69a242ac4e9c6c4fa9e4b20247262c7743da46034e9563ad1838d9021dc7",
+      "size": 1814712,
+      "source_rpm": "glibc-2.34-290.el9_9.2.src.rpm",
+      "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51"
     },
     {
       "name": "glibc-common",
       "epoch": 0,
       "version": "2.34",
-      "release": "290.el9_9",
+      "release": "290.el9_9.2",
       "architecture": "aarch64",
-      "nevra": "glibc-common-0:2.34-290.el9_9.aarch64",
-      "filename": "glibc-common-2.34-290.el9_9.aarch64.rpm",
+      "nevra": "glibc-common-0:2.34-290.el9_9.2.aarch64",
+      "filename": "glibc-common-2.34-290.el9_9.2.aarch64.rpm",
       "repository": "ubi-9-baseos-rpms",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-common-2.34-290.el9_9.aarch64.rpm",
-      "sha256": "b54737ad2b1acfb03c196f8095b620590cdc955694606bdabe3b3c1dbf2462d5",
-      "size": 313142
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-common-2.34-290.el9_9.2.aarch64.rpm",
+      "sha256": "87f7e8500b51823fcadab80d8d5dd4e85f2a9feb146e610e3d9f3cdfcc2df8a7",
+      "size": 312197,
+      "source_rpm": "glibc-2.34-290.el9_9.2.src.rpm",
+      "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51"
     },
     {
       "name": "glibc-devel",
       "epoch": 0,
       "version": "2.34",
-      "release": "290.el9_9",
+      "release": "290.el9_9.2",
       "architecture": "aarch64",
-      "nevra": "glibc-devel-0:2.34-290.el9_9.aarch64",
-      "filename": "glibc-devel-2.34-290.el9_9.aarch64.rpm",
+      "nevra": "glibc-devel-0:2.34-290.el9_9.2.aarch64",
+      "filename": "glibc-devel-2.34-290.el9_9.2.aarch64.rpm",
       "repository": "ubi-9-appstream-rpms",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/appstream/os/Packages/g/glibc-devel-2.34-290.el9_9.aarch64.rpm",
-      "sha256": "e684296d9e6c0bf576fea9c8b69fffeb8633a3e174b806582f7e070deb0ad889",
-      "size": 577620
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/appstream/os/Packages/g/glibc-devel-2.34-290.el9_9.2.aarch64.rpm",
+      "sha256": "3f8abeec1d485d3a75af600c94b8b5c08e925303d3912edfff4acb1f10774032",
+      "size": 576893,
+      "source_rpm": "glibc-2.34-290.el9_9.2.src.rpm",
+      "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51"
     },
     {
       "name": "glibc-gconv-extra",
       "epoch": 0,
       "version": "2.34",
-      "release": "290.el9_9",
+      "release": "290.el9_9.2",
       "architecture": "aarch64",
-      "nevra": "glibc-gconv-extra-0:2.34-290.el9_9.aarch64",
-      "filename": "glibc-gconv-extra-2.34-290.el9_9.aarch64.rpm",
+      "nevra": "glibc-gconv-extra-0:2.34-290.el9_9.2.aarch64",
+      "filename": "glibc-gconv-extra-2.34-290.el9_9.2.aarch64.rpm",
       "repository": "ubi-9-baseos-rpms",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-gconv-extra-2.34-290.el9_9.aarch64.rpm",
-      "sha256": "00dfe9102d94bbe95f33630cf9a18d4984c7a4e94fc26df5a71ef6d02a912d3f",
-      "size": 1831618
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-gconv-extra-2.34-290.el9_9.2.aarch64.rpm",
+      "sha256": "d7577f40e0530dc29dd9ee11b2dda73e6cf1bb5197cc846185c3a43bb22898c9",
+      "size": 1831778,
+      "source_rpm": "glibc-2.34-290.el9_9.2.src.rpm",
+      "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51"
     },
     {
       "name": "glibc-minimal-langpack",
       "epoch": 0,
       "version": "2.34",
-      "release": "290.el9_9",
+      "release": "290.el9_9.2",
       "architecture": "aarch64",
-      "nevra": "glibc-minimal-langpack-0:2.34-290.el9_9.aarch64",
-      "filename": "glibc-minimal-langpack-2.34-290.el9_9.aarch64.rpm",
+      "nevra": "glibc-minimal-langpack-0:2.34-290.el9_9.2.aarch64",
+      "filename": "glibc-minimal-langpack-2.34-290.el9_9.2.aarch64.rpm",
       "repository": "ubi-9-baseos-rpms",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-minimal-langpack-2.34-290.el9_9.aarch64.rpm",
-      "sha256": "a243c78096637de87c0fd69ac5f86a748b5cd0f111be16abb71e960b53c19fbd",
-      "size": 31149
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/g/glibc-minimal-langpack-2.34-290.el9_9.2.aarch64.rpm",
+      "sha256": "aefc5356f338811a3aca7138d505982361de9fd607eeab8db9664376fd31cc7a",
+      "size": 30401,
+      "source_rpm": "glibc-2.34-290.el9_9.2.src.rpm",
+      "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51"
     },
     {
       "name": "gmp",
@@ -2515,28 +2527,32 @@
     {
       "name": "openssl",
       "epoch": 1,
-      "version": "3.5.9",
+      "version": "3.5.10",
       "release": "1.el9_9",
       "architecture": "aarch64",
-      "nevra": "openssl-1:3.5.9-1.el9_9.aarch64",
-      "filename": "openssl-3.5.9-1.el9_9.aarch64.rpm",
+      "nevra": "openssl-1:3.5.10-1.el9_9.aarch64",
+      "filename": "openssl-3.5.10-1.el9_9.aarch64.rpm",
       "repository": "ubi-9-baseos-rpms",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/o/openssl-3.5.9-1.el9_9.aarch64.rpm",
-      "sha256": "fb85c1ec1de5fcc460108a6e40b8f5485bff1f32e295e4e72e0a52b0a2844f71",
-      "size": 1551155
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/o/openssl-3.5.10-1.el9_9.aarch64.rpm",
+      "sha256": "7f5d4a2e3b8d91698625f617d8d49d69e2fb18b8656ad02c712509af03833d5f",
+      "size": 1553315,
+      "source_rpm": "openssl-3.5.10-1.el9_9.src.rpm",
+      "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51"
     },
     {
       "name": "openssl-devel",
       "epoch": 1,
-      "version": "3.5.9",
+      "version": "3.5.10",
       "release": "1.el9_9",
       "architecture": "aarch64",
-      "nevra": "openssl-devel-1:3.5.9-1.el9_9.aarch64",
-      "filename": "openssl-devel-3.5.9-1.el9_9.aarch64.rpm",
+      "nevra": "openssl-devel-1:3.5.10-1.el9_9.aarch64",
+      "filename": "openssl-devel-3.5.10-1.el9_9.aarch64.rpm",
       "repository": "ubi-9-appstream-rpms",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/appstream/os/Packages/o/openssl-devel-3.5.9-1.el9_9.aarch64.rpm",
-      "sha256": "fbf7935383d7299b74997546cda0de266b8f44843d0129a60b06dc9efbd041dc",
-      "size": 5044371
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/appstream/os/Packages/o/openssl-devel-3.5.10-1.el9_9.aarch64.rpm",
+      "sha256": "10c03219cf514eb8cfe27bef65b958e01f591072e58df3a34817539153cfc120",
+      "size": 5056894,
+      "source_rpm": "openssl-3.5.10-1.el9_9.src.rpm",
+      "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51"
     },
     {
       "name": "openssl-fips-provider",
@@ -2567,15 +2583,17 @@
     {
       "name": "openssl-libs",
       "epoch": 1,
-      "version": "3.5.9",
+      "version": "3.5.10",
       "release": "1.el9_9",
       "architecture": "aarch64",
-      "nevra": "openssl-libs-1:3.5.9-1.el9_9.aarch64",
-      "filename": "openssl-libs-3.5.9-1.el9_9.aarch64.rpm",
+      "nevra": "openssl-libs-1:3.5.10-1.el9_9.aarch64",
+      "filename": "openssl-libs-3.5.10-1.el9_9.aarch64.rpm",
       "repository": "ubi-9-baseos-rpms",
-      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/o/openssl-libs-3.5.9-1.el9_9.aarch64.rpm",
-      "sha256": "d9a422cd4d50030a0769bccf2e5487f023885643f1163e14e2071908a97645cd",
-      "size": 2297998
+      "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/o/openssl-libs-3.5.10-1.el9_9.aarch64.rpm",
+      "sha256": "4763fa387a7193ffd151ab502ae4e3770a65c820f11a9e9bd8e4b4ff57a2d82c",
+      "size": 2303227,
+      "source_rpm": "openssl-3.5.10-1.el9_9.src.rpm",
+      "signing_key_fingerprint": "567E347AD0044ADE55BA8A5F199E2F91FD431D51"
     },
     {
       "name": "p11-kit",

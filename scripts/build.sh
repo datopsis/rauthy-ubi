@@ -6,6 +6,8 @@ case "$(uname -m)" in
     *) exit 1 ;;
 esac
 lock="artifacts/locks/${architecture}.json"
+# Optional FIDO_MDS_CACHE_DIR supplies untrusted feed bytes to artifacts.py.
+# SHA-256, signature, chain, fresh CRLs, serial and nextUpdate are always checked.
 python3 scripts/artifacts.py acquire "${lock}" --output .artifact-bundle
 builder=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["base_images"]["builder"]["reference"])' "${lock}")
 runtime=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["base_images"]["runtime"]["reference"])' "${lock}")

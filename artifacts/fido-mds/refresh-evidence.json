@@ -1,0 +1,35 @@
+{
+  "previous_serial": 304,
+  "feed": {
+    "url": "https://mds.fidoalliance.org/",
+    "sha256": "8e70fff154924c541323a88f0140c9f48d404904564eb2457537c8262bfcaeb9",
+    "filename": "fido-mds.jwt",
+    "blob_number": 309,
+    "next_update": "2027-01-01"
+  },
+  "root_der_sha256": "4fa3126d8d3a11d1c4855a4f807cbad6cf919d3a5a88b03bea2c6372d93c40c9",
+  "verified_at": "2026-12-13T15:58:49.987949+00:00",
+  "verification": "RS256; pinned R46 RFC5280 chain; signing hostname; validity; full signing-path CRLs; serial; nextUpdate",
+  "crls": [
+    {
+      "url": "https://crl.globalsign.com/gsgccr46evtlsca2025.crl",
+      "sha256": "ba23f08269ebe3c3efe7ac115eb7c2dc7e0a8319dca93f65ce4add807324fe1e",
+      "validity": "lastUpdate=Dec 13 05:54:37 2026 GMT\nnextUpdate=Dec 20 05:54:36 2026 GMT"
+    },
+    {
+      "url": "https://crl.globalsign.com/rootr46.crl",
+      "sha256": "16736ee5acdb8f200195025c4ef7c55a73b70f34a85a995ee9a1152c60cbbe62",
+      "validity": "lastUpdate=Oct  7 00:00:00 2026 GMT\nnextUpdate=Jan 15 00:00:00 2027 GMT"
+    }
+  ],
+  "patch": "--- artifacts/locks/amd64.json\n+++ artifacts/locks/amd64.json\n@@ -58,11 +58,10 @@\n     },\n     \"fido-mds\": {\n       \"url\": \"https://mds.fidoalliance.org/\",\n-      \"sha256\": \"0fa65f650b2d6aeab13a127c47b4fd3d1db8baa7a5512e369c38427eec59daea\",\n+      \"sha256\": \"8e70fff154924c541323a88f0140c9f48d404904564eb2457537c8262bfcaeb9\",\n       \"filename\": \"fido-mds.jwt\",\n-      \"blob_number\": 304,\n-      \"next_update\": \"2027-01-01\",\n-      \"size\": 11369157\n+      \"blob_number\": 309,\n+      \"next_update\": \"2027-01-01\"\n     },\n     \"cargo-auditable\": {\n       \"url\": \"https://static.crates.io/crates/cargo-auditable/cargo-auditable-0.7.8.crate\",\n--- artifacts/locks/arm64.json\n+++ artifacts/locks/arm64.json\n@@ -58,11 +58,10 @@\n     },\n     \"fido-mds\": {\n       \"url\": \"https://mds.fidoalliance.org/\",\n-      \"sha256\": \"0fa65f650b2d6aeab13a127c47b4fd3d1db8baa7a5512e369c38427eec59daea\",\n+      \"sha256\": \"8e70fff154924c541323a88f0140c9f48d404904564eb2457537c8262bfcaeb9\",\n       \"filename\": \"fido-mds.jwt\",\n-      \"blob_number\": 304,\n-      \"next_update\": \"2027-01-01\",\n-      \"size\": 11369157\n+      \"blob_number\": 309,\n+      \"next_update\": \"2027-01-01\"\n     },\n     \"cargo-auditable\": {\n       \"url\": \"https://static.crates.io/crates/cargo-auditable/cargo-auditable-0.7.8.crate\",\n",
+  "previous_feed": {
+    "url": "https://mds.fidoalliance.org/",
+    "sha256": "0fa65f650b2d6aeab13a127c47b4fd3d1db8baa7a5512e369c38427eec59daea",
+    "filename": "fido-mds.jwt",
+    "blob_number": 304,
+    "next_update": "2027-01-01",
+    "size": 11369157
+  },
+  "size_note": "Exact size not retained by the existing report; inherited serial-304 size removed. The unchanged 32 MiB transport bound and HTTP Content-Length/SHA-256 checks remain enforced."
+}

@@ -21,13 +21,18 @@ RUN sha256sum --check SHA256SUMS \
     && tar -xf node.tar.xz -C /node --strip-components=1 \
     && tar -xf wasm-bindgen.tar.gz -C /wasm-tools --strip-components=1 \
     && mkdir /cargo-auditable \
-    && tar -xf cargo-auditable.crate -C /cargo-auditable --strip-components=1
+    && tar -xf cargo-auditable.crate -C /cargo-auditable --strip-components=1 \
+    && cp /bundle/cargo-auditable.Cargo.lock /cargo-auditable/Cargo.lock
 ENV PATH="/node/bin:/wasm-tools:/usr/local/bin:/usr/bin:/bin" CARGO_BUILD_JOBS=2 CARGO_HOME=/cargo OPENSSL_NO_VENDOR=1
+COPY scripts/fido_mds.py scripts/artifact_download.py /mds/scripts/
+COPY artifacts/fido-mds/ /mds/artifacts/fido-mds/
+COPY artifacts/locks/ /mds/artifacts/locks/
 WORKDIR /src
-RUN test "$(node --version)" = "v22.23.5" \
+RUN python3 /mds/scripts/fido_mds.py verify --blob /bundle/fido-mds.jwt --crl-dir /bundle/mds-crls \
+    && test "$(node --version)" = "v22.23.5" \
     && test "$(npm --version)" = "10.9.9" \
-    && rustc --version | grep -F "rustc 1.95.0 " \
-    && sha256sum Cargo.lock frontend/package-lock.json > /upstream-locks.sha256 \
+    && rustc --version | grep -F "rustc 1.98.0 " \
+    && sha256sum Cargo.lock frontend/package-lock.json /cargo-auditable/Cargo.lock > /upstream-locks.sha256 \
     && cargo fetch --locked \
     && cargo fetch --locked --manifest-path /cargo-auditable/Cargo.toml \
     && npm --prefix frontend ci --ignore-scripts --no-audit --no-fund \
@@ -62,10 +67,10 @@ ARG LOCK_SHA256
 LABEL org.opencontainers.image.title="Rauthy on Red Hat UBI 9" \
       org.opencontainers.image.source="https://github.com/datopsis/rauthy-ubi" \
       org.opencontainers.image.licenses="Apache-2.0" \
-      org.opencontainers.image.version="0.37.2" \
+      org.opencontainers.image.version="0.38.2" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       io.datopsis.artifact-lock.sha256="${LOCK_SHA256}" \
-      io.datopsis.rauthy.upstream-revision="fe6bcb95192e8a83c29e2b525bf4960933bea3bd"
+      io.datopsis.rauthy.upstream-revision="20f0c20dad27639f4237028a7b33008b0bd026e5"
 COPY --from=runtime-root /runtime/ /
 COPY --from=build --chmod=0555 /src/target/release/rauthy /usr/local/bin/rauthy
 COPY --from=launcher --chmod=0555 /launcher /usr/local/bin/rauthy-launcher

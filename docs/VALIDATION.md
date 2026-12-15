@@ -57,3 +57,19 @@ Image sizes: amd64 130.8 MB, arm64 123.5 MB. Bit reproducibility, HA, upgrades
 and backup/restore are not validated. Build-only Rust crates are outside the
 binary scan; upstream Cargo.lock still pins `zip` 3.0.0, used only by the
 utoipa-swagger-ui build script.
+
+## FIDO feed cache cold-start evidence
+
+PR #3's [first cache execution](https://github.com/datopsis/rauthy-ubi/actions/runs/45860779563/job/140050921608)
+ran the `FIDO metadata` job successfully on 2026-11-26. Its logs record:
+
+- 16:39:42 UTC: exact-key cache miss and live feed download.
+- 16:39:44 UTC: full verification passed for serial 303, nextUpdate 2026-12-01,
+  SHA-256 `249feb898909acb807bb035641bea72b159900d9385f13bcad5a08f8d5691710`.
+- 16:39:46 UTC: the verified JWT was saved under
+  `fido-mds-249feb898909acb807bb035641bea72b159900d9385f13bcad5a08f8d5691710`.
+
+The entry is scoped to `refs/pull/3/merge`. This records the completed cache
+warm-up, not image qualification: the latest PR head's native jobs provide the
+build, runtime, provenance and scanner results. Every cache hit must still run
+full verification with fresh CRLs and current freshness checks.

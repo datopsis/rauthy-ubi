@@ -1,6 +1,8 @@
 # Rauthy on Red Hat UBI 9
 
-First increment of Datopsis's Phase B OpenID Connect provider. Rauthy **0.37.2**
+[![upstream advisories: 13](https://img.shields.io/badge/upstream_advisories-13-orange)](docs/RUSTSEC-UPSTREAM.md)
+
+First increment of Datopsis's Phase B OpenID Connect provider. Rauthy **0.38.2**
 is built from source, including its frontend and WASM modules, natively on amd64
 and arm64. This is a qualification candidate, not a production qualification claim.
 See [validation evidence](docs/VALIDATION.md) for the actual results and limits.
@@ -20,6 +22,17 @@ rollback, FIPS certification, SCAP compliance, production backup/restore and
 unrestricted upstream configuration are not supported by this increment.
 No claim is made that the image or dependencies are vulnerability-free.
 
+## Why is this not zero?
+
+We ship Rauthy as its pinned release publishes it and do not patch upstream locks.
+The [upstream advisory report](docs/RUSTSEC-UPSTREAM.md) lists fixable advisories
+waiting for a Rauthy release. Both native image jobs verify the exact release lock
+and embedded inventory, then compare the live advisory set with that report and
+the badge count. Scheduled tracking assigns the owner and comments when the set
+changes. Our tooling and any crates we add, override or patch remain blocking;
+OS/RPM findings keep the existing UBI rule. No-patch findings remain separately
+report-only under the 2026-11-27 decision.
+
 ## Build
 
 Use Docker/BuildKit on the native architecture:
@@ -29,21 +42,30 @@ TEST_IMAGE=rauthy-ubi:test bash scripts/build.sh
 ```
 
 `artifacts/locks/{amd64,arm64}.json` pins the source tag and commit, source SHA-256,
-Rust 1.95.0, Node 22.23.5 (bundled npm), wasm-bindgen 0.2.129, UBI image digests,
+Rust 1.98.0, Node 22.23.5 (bundled npm), wasm-bindgen 0.2.130, UBI image digests,
 and runtime RPM NEVRAs and SHA-256. Acquisition verifies downloads; Rust uses
 `cargo fetch --locked` followed by `cargo build --frozen`; npm uses the unchanged
 upstream package-lock for acquisition and `npm ci --offline` in a network-disabled
-build stage. No upstream lockfile is patched. FIDO metadata is a separately SHA-256-pinned feed snapshot, transformed offline
+build stage. Rauthy's upstream locks are unchanged. Our cargo-auditable build tool uses a
+separately hash-pinned [owned tooling lock](docs/ARTIFACT-ACQUISITION.md#owned-cargo-auditable-tooling-lock-2026-12-14)
+to fix its dependencies; it remains blocking under RustSec. FIDO metadata is a separately SHA-256-pinned, signature/chain/CRL-verified feed snapshot, transformed offline
 by upstream's `fido-mds-prep` tool before the release build. The public feed is
-mutable: retain the verified acquisition bundle to rebuild after it rotates.
+mutable: retain the verified acquisition bundle as evidence after it rotates. Rebuilds
+also require current certificates, CRLs and feed nextUpdate. Optional
+`FIDO_MDS_CACHE_DIR` reuses only matching feed bytes and always re-verifies them;
+see the acquisition guide for the Actions cache and downstream workflow snippet.
 
 Build-stage and runtime RPM closures are separately locked. Dependency acquisition
-is online; compilation is network-disabled. OpenSSL uses the locked UBI libraries
-via the upstream-supported `OPENSSL_NO_VENDOR=1` build setting. Bit reproducibility is not yet proved. Source tarball checksums
+is online; compilation is network-disabled. Upstream 0.38 removes OpenSSL from
+the application dependency graph; the locked OpenSSL CLI remains required for FIDO metadata verification. The RPM closure is
+retained for this measurement. Bit reproducibility is not yet proved. Source tarball checksums
 are recorded locally over HTTPS, not an upstream signature. Toolchain checksums
 come from the publishers' release metadata. See [artifact acquisition](docs/ARTIFACT-ACQUISITION.md).
 
 ## Runtime
+
+The 0.38 storage upgrade requires a cold restart and backups; rollback requires
+restoring a backup. See [0.38.2 evaluation and upgrade notes](docs/RAUTHY-0.38.2.md).
 
 See [configuration](docs/CONFIGURATION.md) for the exact mount and environment
 contract. Never expose ports 8100/8200 publicly: the internal cache uses TLS on
@@ -76,10 +98,14 @@ Every native job builds the pinned datopsis/postgresql-ubi source, checks both
 images' revision and lock labels, and runs identical assertions with fresh PKI.
 Trivy and Grype independently block fixable High/Critical findings. An RPM vendor
 fix is actionable only when it is available from the native UBI repositories;
-query errors block. Non-RPM fixes always block. No exemption lists are accepted.
+query errors block. Our-fixable non-RPM fixes block; upstream-only Rust uses the
+ownership split below. No exemption lists are accepted.
 Full scanner JSON, sanitized assertions, SPDX, provenance and sizes are retained
-as CI artifacts. Rust is scanned from the crate list cargo-auditable 0.7.7 embeds in
+as CI artifacts. Rust is scanned from the crate list cargo-auditable 0.7.8 embeds in
 the `rauthy` binary: the crates actually linked, excluding build-only dependencies.
+A separate RustSec gate blocks our-fixable crate advisories with a patched version,
+regardless of type or severity. Exact upstream-only shipped advisories are reported;
+report or badge drift blocks CI. No-patch and upstream build-only findings remain reported and tracked. See [the RustSec policy](SECURITY.md#shipped-binary-rustsec-gate).
 The bundled frontend has no such record, so `/usr/share/rauthy/inventory` keeps the
 package.json of every npm package installed from the upstream lock, development
 tooling included. That JS inventory is conservative, not proof each package shipped.
