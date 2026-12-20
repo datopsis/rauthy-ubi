@@ -1,7 +1,7 @@
 name: FIDO MDS refresh tracking
 on:
   schedule:
-    - cron: '17 7 * * *'
+    - cron: '17 7,19 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   track:
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -19,9 +19,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
           persist-credentials: false
       - name: Verify feed and report newer serial in one issue
+        id: verified
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/fido-mds-tracking.py --repo "${GITHUB_REPOSITORY}"
+      # Always fetch live bytes above; restoring a pinned cache would hide drift.
+      # Publish only after full verification, using the build's portable digest key.
+      - name: Share verified feed with builds
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .fido-mds-cache/fido-mds.jwt
+          key: ${{ steps.verified.outputs.cache_key }}

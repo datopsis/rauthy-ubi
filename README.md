@@ -1,6 +1,6 @@
 # Rauthy on Red Hat UBI 9
 
-[![upstream advisories: 13](https://img.shields.io/badge/upstream_advisories-13-orange)](docs/RUSTSEC-UPSTREAM.md)
+[![upstream advisories: 12](https://img.shields.io/badge/upstream_advisories-12-orange)](docs/RUSTSEC-UPSTREAM.md)
 
 First increment of Datopsis's Phase B OpenID Connect provider. Rauthy **0.38.2**
 is built from source, including its frontend and WASM modules, natively on amd64
