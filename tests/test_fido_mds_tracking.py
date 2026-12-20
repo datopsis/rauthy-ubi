@@ -14,7 +14,7 @@ SPEC = importlib.util.spec_from_file_location('tracking', Path('scripts/fido-mds
 TRACK = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(TRACK)
 
-REPORT = {'previous_serial': 301, 'feed': {'blob_number': 302}, 'verification': 'verified', 'patch': 'diff\n'}
+REPORT = {'previous_serial': 301, 'feed': {'blob_number': 302, 'sha256': 'a' * 64}, 'verification': 'verified', 'patch': 'diff\n'}
 
 
 class TrackingTests(unittest.TestCase):
@@ -72,13 +72,15 @@ class TrackingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             try:
                 os.chdir(tmp)
-                with mock.patch.object(sys, 'argv', ['tracking', '--repo', 'owner/repo']), \
+                with mock.patch.dict(os.environ, {'GITHUB_OUTPUT': str(Path(tmp) / 'outputs')}), \
+                        mock.patch.object(sys, 'argv', ['tracking', '--repo', 'owner/repo']), \
                         mock.patch.object(TRACK.fido_mds, 'download', return_value=b'mocked feed'), \
                         mock.patch.object(TRACK.subprocess, 'run', side_effect=verify), \
                         mock.patch.object(TRACK, 'track') as track:
                     TRACK.main()
                 track.assert_called_once_with('owner/repo', REPORT, 'joey-huckabee')
                 self.assertEqual(Path('.fido-mds-cache/fido-mds.jwt').read_bytes(), b'mocked feed')
+                self.assertEqual(Path('outputs').read_text(), 'cache_key=fido-mds-' + 'a' * 64 + '\n')
             finally:
                 os.chdir(original)
 
