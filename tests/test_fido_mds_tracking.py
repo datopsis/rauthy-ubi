@@ -1,6 +1,8 @@
 """Tracking issues are deduplicated and mutations follow successful verification."""
 import importlib.util
 import json
+import os
+import tempfile
 from pathlib import Path
 import subprocess
 import sys
@@ -16,23 +18,69 @@ REPORT = {'previous_serial': 301, 'feed': {'blob_number': 302}, 'verification': 
 
 
 class TrackingTests(unittest.TestCase):
-    def test_unchanged_does_not_touch_issues(self):
-        with mock.patch.object(TRACK, 'gh') as gh:
-            TRACK.track('owner/repo', dict(REPORT, previous_serial=302))
-        gh.assert_not_called()
+    def issue(self, state='open'):
+        return {'number': 7, 'title': TRACK.TITLE, 'body': TRACK.MARKER,
+                'state': state, 'assignees': [{'login': 'joey-huckabee'}]}
 
-    def test_new_serial_creates_one_issue(self):
-        with mock.patch.object(TRACK, 'gh', side_effect=['[[]]', 'issue-url']) as gh:
-            TRACK.track('owner/repo', REPORT)
-        self.assertEqual(gh.call_count, 2)
-        self.assertEqual(gh.call_args.args[:2], ('issue', 'create'))
+    def test_unchanged_does_not_comment(self):
+        with mock.patch.object(TRACK, 'gh', return_value='[[]]') as gh:
+            TRACK.track('owner/repo', dict(REPORT, patch=''))
+        self.assertEqual(gh.call_count, 1)
 
-    def test_closed_issue_is_updated_and_reopened(self):
-        issue = {'number': 7, 'title': TRACK.TITLE, 'body': TRACK.MARKER, 'state': 'closed'}
-        with mock.patch.object(TRACK, 'gh', side_effect=[json.dumps([[issue]]), '', '']) as gh:
+    def test_changed_once_then_unchanged(self):
+        issue = self.issue()
+        bodies = []
+
+        def github(*args):
+            if args[0] == 'api':
+                return '[[]]' if '/comments?' in args[-1] else json.dumps([[issue]])
+            if args[:2] == ('issue', 'edit'):
+                bodies.append(Path(args[-1]).read_text())
+            return ''
+
+        with mock.patch.object(TRACK, 'gh', side_effect=github) as gh:
             TRACK.track('owner/repo', REPORT)
-        self.assertEqual([c.args[:2] for c in gh.call_args_list[1:]],
-                         [('issue', 'edit'), ('issue', 'reopen')])
+            self.assertEqual(sum(c.args[:2] == ('issue', 'comment') for c in gh.call_args_list), 1)
+            issue['body'] = bodies[-1]
+            gh.reset_mock()
+            TRACK.track('owner/repo', dict(REPORT, verified_at='different'))
+            self.assertEqual(gh.call_count, 1)
+
+    def test_back_to_locked_closes(self):
+        with mock.patch.object(TRACK, 'gh', side_effect=[json.dumps([[self.issue()]]), '[[]]', '', '', '']) as gh:
+            TRACK.track('owner/repo', dict(REPORT, patch=''))
+        self.assertEqual(gh.call_args.args[:2], ('issue', 'close'))
+
+    def test_new_serial_creates_assigned_issue(self):
+        with mock.patch.object(TRACK, 'gh', side_effect=['[[]]', 'https://github.com/owner/repo/issues/7', '[[]]', '', '']) as gh:
+            TRACK.track('owner/repo', REPORT)
+        self.assertIn('--assignee', gh.call_args_list[1].args)
+
+    def test_closed_issue_reopens(self):
+        with mock.patch.object(TRACK, 'gh', side_effect=[json.dumps([[self.issue('closed')]]), '', '[[]]', '', '']) as gh:
+            TRACK.track('owner/repo', REPORT)
+        self.assertEqual(gh.call_args_list[1].args[:2], ('issue', 'reopen'))
+
+    def test_mocked_feed_end_to_end(self):
+        def verify(command, **kwargs):
+            self.assertEqual(command[2], 'report')
+            self.assertIn('--fetch-crls', command)
+            self.assertEqual(Path(command[command.index('--blob') + 1]).read_bytes(), b'mocked feed')
+            Path(command[-1]).write_text(json.dumps(REPORT))
+
+        original = Path.cwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                os.chdir(tmp)
+                with mock.patch.object(sys, 'argv', ['tracking', '--repo', 'owner/repo']), \
+                        mock.patch.object(TRACK.fido_mds, 'download', return_value=b'mocked feed'), \
+                        mock.patch.object(TRACK.subprocess, 'run', side_effect=verify), \
+                        mock.patch.object(TRACK, 'track') as track:
+                    TRACK.main()
+                track.assert_called_once_with('owner/repo', REPORT, 'joey-huckabee')
+                self.assertEqual(Path('.fido-mds-cache/fido-mds.jwt').read_bytes(), b'mocked feed')
+            finally:
+                os.chdir(original)
 
     def test_duplicate_tracking_issues_fail_closed(self):
         issue = {'number': 7, 'title': TRACK.TITLE, 'body': TRACK.MARKER, 'state': 'open'}
@@ -43,6 +91,7 @@ class TrackingTests(unittest.TestCase):
 
     def test_failed_verifier_cannot_mutate_issue(self):
         with mock.patch.object(sys, 'argv', ['tracking', '--repo', 'owner/repo']), \
+                mock.patch.object(TRACK.fido_mds, 'download', return_value=b'mocked feed'), \
                 mock.patch.object(TRACK.subprocess, 'run', side_effect=subprocess.CalledProcessError(1, 'verify')), \
                 mock.patch.object(TRACK, 'track') as track:
             with self.assertRaises(subprocess.CalledProcessError):

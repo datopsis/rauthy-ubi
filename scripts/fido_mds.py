@@ -61,7 +61,7 @@ def fetch_crls(directory, trust=TRUST):
         (directory / f'{index}.der').write_bytes(download(url))
 
 
-def verify(blob, pinned, crl_directory, trust=TRUST, now=None):
+def verify(blob, pinned, crl_directory, trust=TRUST, now=None, report_drift=False):
     now = now or dt.datetime.now(dt.timezone.utc)
     config = json.loads((trust / 'trust.json').read_text())
     root = trust / 'root.pem'
@@ -129,7 +129,7 @@ def verify(blob, pinned, crl_directory, trust=TRUST, now=None):
         raise ValueError('stale nextUpdate')
     evidence = dict(pinned, blob_number=serial, next_update=date,
                     sha256=hashlib.sha256(blob).hexdigest())
-    if serial == pinned['blob_number'] and evidence != pinned:
+    if serial == pinned['blob_number'] and evidence != pinned and not report_drift:
         raise ValueError('same serial has different bytes or nextUpdate')
     return evidence
 
@@ -148,7 +148,7 @@ def main():
     if args.fetch_crls:
         fetch_crls(args.crl_dir)
     blob = args.blob.read_bytes() if args.blob else download(pinned['url'], sha256=pinned['sha256'] if args.mode == 'verify' else None)
-    evidence = verify(blob, pinned, args.crl_dir)
+    evidence = verify(blob, pinned, args.crl_dir, report_drift=args.mode == 'report')
     if args.mode == 'verify' and evidence != pinned:
         raise ValueError('feed differs from lock')
     patch = []

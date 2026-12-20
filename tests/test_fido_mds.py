@@ -153,6 +153,15 @@ authorityKeyIdentifier=keyid:always
         with self.assertRaisesRegex(ValueError, 'same serial'):
             MDS.verify(self.token(date='2099-01-01'), pin, self.crls, self.trust, now=self.now)
 
+    def test_report_detects_same_serial_digest_drift_but_build_rejects(self):
+        token = self.token()
+        pin = self.verify(token)
+        changed = self.token(date='2099-01-01')
+        evidence = MDS.verify(changed, pin, self.crls, self.trust, now=self.now, report_drift=True)
+        self.assertNotEqual(evidence['sha256'], pin['sha256'])
+        with self.assertRaisesRegex(ValueError, 'same serial'):
+            MDS.verify(changed, pin, self.crls, self.trust, now=self.now)
+
     def test_root_pin_rejected(self):
         with mock.patch.object(MDS.hashlib, 'sha256') as digest:
             digest.return_value.hexdigest.return_value = 'wrong'
