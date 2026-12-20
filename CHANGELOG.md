@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Refresh both FIDO MDS locks from serial 310 to 312 (nextUpdate 2027-01-01),
+  verified on 2026-12-20 with the pinned JWT/x5c chain and full signing-path CRLs.
+
 - Initial UBI 9 Rauthy 0.37.2 source-build profile for amd64 and arm64.
 - Mandatory verified TLS, mounted secrets, non-root runtime, PostgreSQL persistence.
 - Native OIDC/PKCE, hardening and negative TLS tests; independent vulnerability gates.
