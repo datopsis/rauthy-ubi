@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Refresh UBI runtime and build RPM locks for amd64 and arm64, including
+  expat 2.5.0-9.el9_9.11 and glibc 2.34-290.el9_9.3.
+
 - Refresh both FIDO MDS locks from serial 310 to 312 (nextUpdate 2027-01-01),
   verified on 2026-12-20 with the pinned JWT/x5c chain and full signing-path CRLs.
 
