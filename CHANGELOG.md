@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Refresh both native UBI build RPM locks: shadow-utils 2:4.9-17.el9_9.1,
+  gnutls 3.8.10-10.el9_9, kernel-headers 5.14.0-741.38.1.el9_9,
+  sqlite-libs 3.34.1-13.el9_9, and systemd-libs 252-79.el9_9.4.
+- Regenerate the upstream RustSec report from both native CI inventories; add
+  RUSTSEC-2026-0716 (ammonia) and update the advisory badge from 12 to 13.
+
 - Refresh UBI runtime and build RPM locks for amd64 and arm64, including
   expat 2.5.0-9.el9_9.11 and glibc 2.34-290.el9_9.3.
 

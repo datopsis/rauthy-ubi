@@ -2,7 +2,7 @@
 
 Upstream release commit: `20f0c20dad27639f4237028a7b33008b0bd026e5`.
 Cargo.lock SHA-256: `c03c840fa39b46914458e85fadd0ed0a6ae3c6351c24594bbd8fe3e09dd830db`.
-Upstream advisories: 12
+Upstream advisories: 13
 
 These fixable advisories affect crates shipped from the unmodified Rauthy release lock.
 They are reported under the owner decision of 2026-12-14. Our-fixable findings block.
@@ -23,3 +23,4 @@ and scheduled tracking separately. Counts below exclude those no-patch findings.
 | [RUSTSEC-2026-0667](https://rustsec.org/advisories/RUSTSEC-2026-0667.html) | lettre | 0.11.25 | >=0.11.26 | not assigned; GHSA-8wxc-r622-4fhx | rauthy 0.38.2 → rauthy-data 0.38.2 → lettre 0.11.25 | https://github.com/lettre/lettre/commit/5fe0d818c17b0680139969720bfa40ec0885b8e8 |
 | [RUSTSEC-2026-0668](https://rustsec.org/advisories/RUSTSEC-2026-0668.html) | lettre | 0.11.25 | >=0.11.26 | not assigned; GHSA-78ph-rwjq-v9cp | rauthy 0.38.2 → rauthy-data 0.38.2 → lettre 0.11.25 | https://github.com/lettre/lettre/commit/5d9518476d5e8eb78bda82db7fad71302562d1eb |
 | [RUSTSEC-2026-0669](https://rustsec.org/advisories/RUSTSEC-2026-0669.html) | lettre | 0.11.25 | >=0.11.26 | not assigned; no aliases | rauthy 0.38.2 → rauthy-data 0.38.2 → lettre 0.11.25 | https://github.com/lettre/lettre/commit/7e8c6d78f9a7b2b1ba827a465638f4b0d3b60e82 |
+| [RUSTSEC-2026-0716](https://rustsec.org/advisories/RUSTSEC-2026-0716.html) | ammonia | 4.2.6 | >=4.1.11, <4.2.0, >=4.2.7 | not assigned; GHSA-ghm4-992v-x4fj | rauthy 0.38.2 → rauthy-common 0.38.2 → ammonia 4.2.6 | https://github.com/rust-ammonia/ammonia/pull/280 |
